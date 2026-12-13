@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import Backdrop from "@/components/backdrop";
-import Nav from "@/components/nav";
+import Backdrop from "@/components/ui/backdrop";
+import Nav from "@/components/ui/nav";
 
 export default function SiteShell({ children }: { children: ReactNode }) {
   return (

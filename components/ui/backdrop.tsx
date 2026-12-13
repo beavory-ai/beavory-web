@@ -1,4 +1,4 @@
-import PixelVortex from "@/components/pixel-vortex";
+import PixelVortex from "@/components/ui/pixel-vortex";
 
 const Backdrop = () => (
   <div

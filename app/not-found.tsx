@@ -1,5 +1,5 @@
 import Link from "next/link";
-import SiteShell from "@/components/site-shell";
+import SiteShell from "@/components/ui/site-shell";
 
 const link =
   "relative inline-block mt-8 transition-colors hover:text-accent max-md:hidden " +

@@ -6,8 +6,8 @@ import Logo from "./logo";
 
 const links = [
   { href: "/docs", label: "Docs" },
-  { href: "/plugins", label: "Plugins" },
-  { href: "/community", label: "Community" },
+  { href: "/docs/concepts/plugins-and-hooks", label: "Plugins" },
+  { href: "/docs/guides/cli", label: "CLI" },
   { href: "https://github.com/tessar-ai/tessar", label: "GitHub" },
 ];
 

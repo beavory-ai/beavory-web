@@ -1,6 +1,6 @@
 import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata } from "next";
-import { Barlow_Condensed, Geist_Mono } from "next/font/google";
+import { Barlow_Condensed, Bricolage_Grotesque, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
 const mono = Geist_Mono({
@@ -14,6 +14,11 @@ const display = Barlow_Condensed({
   weight: ["300", "400", "500"],
 });
 
+const tessera = Bricolage_Grotesque({
+  variable: "--font-bricolage",
+  subsets: ["latin"],
+});
+
 export const metadata: Metadata = {
   title: "Tessar | Anything can be a plugin",
   description: "An open-source SDK for building CLI agents and embedding agents in applications. Start with an Agent, add plugins when you need them.",
@@ -22,7 +27,7 @@ export const metadata: Metadata = {
 const RootLayout = ({ children }: LayoutProps<"/">) => (
   <html
     lang="en"
-    className={`${mono.variable} ${display.variable} antialiased`}
+    className={`${mono.variable} ${display.variable} ${tessera.variable} antialiased`}
     suppressHydrationWarning
   >
     <body className="flex min-h-svh flex-col" suppressHydrationWarning>

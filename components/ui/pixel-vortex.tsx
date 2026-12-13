@@ -5,6 +5,8 @@ import { useEffect, useRef } from "react";
 const CELL = 8;
 const LOOP_DURATION = 16;
 const OMEGA = (Math.PI * 2) / LOOP_DURATION;
+/** Fraction of the height where the bottom dissolve starts. */
+const DISSOLVE_FROM = 0.72;
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (a: number, b: number, x: number) => {
@@ -43,7 +45,8 @@ export default function PixelVortex() {
       visible = true;
     let radius = new Float32Array(0),
       angle = new Float32Array(0),
-      grain = new Float32Array(0);
+      grain = new Float32Array(0),
+      dissolve = new Float32Array(0);
     let img: ImageData;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -57,6 +60,7 @@ export default function PixelVortex() {
       radius = new Float32Array(w * h);
       angle = new Float32Array(w * h);
       grain = new Float32Array(w * h);
+      dissolve = new Float32Array(w * h);
 
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
@@ -68,6 +72,8 @@ export default function PixelVortex() {
           radius[i] = Math.hypot(u, v);
           angle[i] = Math.atan2(v, u);
           grain[i] = hash(x + 91, y + 173);
+          // Dithered fade into the page colour over the bottom rows, so the field has no hard edge at the fold.
+          dissolve[i] = smooth(DISSOLVE_FROM, 1, (y + 1) / h) > hash(x + 7, y + 311) ? 1 : 0;
         }
       }
       draw(elapsed);
@@ -129,7 +135,7 @@ export default function PixelVortex() {
             0.12 * (detail - 0.5));
 
         const threshold = 0.52 + (grain[i] - 0.5) * 0.24;
-        const on = density > threshold;
+        const on = density > threshold || dissolve[i] === 1;
 
         const j = i * 4;
         data[j] = on ? 36 : 0;
