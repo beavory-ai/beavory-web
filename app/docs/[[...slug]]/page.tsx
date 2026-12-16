@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { source } from "@/lib/source";
 
-export const ensureStatic = "navigation";
+export const dynamicParams = false;
 
 export function generateStaticParams() {
   return source.generateParams();

@@ -31,7 +31,7 @@ const RootLayout = ({ children }: LayoutProps<"/">) => (
     suppressHydrationWarning
   >
     <body className="flex min-h-svh flex-col" suppressHydrationWarning>
-      <RootProvider theme={{ forcedTheme: "dark", defaultTheme: "dark" }}>{children}</RootProvider>
+      <RootProvider theme={{ forcedTheme: "dark", defaultTheme: "dark" }} search={{ options: { type: "static", api: "/api/search.json" } }}>{children}</RootProvider>
     </body>
   </html>
 );

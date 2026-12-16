@@ -29,8 +29,18 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-## Deploy on Vercel
+## Docs content
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Pages come from `../tessar/examples/guide`. After changing them there, run `pnpm sync-docs` here and commit `content/docs`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy to Cloudflare
+
+The site is a static export (`output: "export"` writes `out/`), served as Cloudflare Workers static assets; see `wrangler.jsonc`. Redirects live in `public/_redirects`, and search loads a prebuilt index from `/api/search.json`.
+
+```bash
+pnpm exec wrangler login   # once per machine
+pnpm run cf:preview        # build, then serve out/ locally with wrangler dev
+pnpm run cf:deploy         # build, then upload out/ with wrangler deploy
+```
+
+Use `pnpm run` for these scripts: `pnpm deploy` is a built-in pnpm command.
