@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, writeFile, readdir } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, writeFile, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { dropTitle, rewriteLinks, syncDocs } from "./sync-docs.mjs";
@@ -60,10 +60,61 @@ test("syncDocs copies md and meta.json, skips the root README, and clears stale 
   assert.deepEqual(out, ["a", "a/meta.json", "a/x.md", "meta.json"]);
 });
 
-test("maps links to the root README to the getting-started page", async () => {
+test("maps links to the root README to the docs home", async () => {
   const root = await tree(["README.md", "concepts/agents.md"]);
-  assert.equal(rewriteLinks("[i](../README.md)", "concepts/agents.md", root), "[i](/docs/getting-started)");
-  assert.equal(rewriteLinks("[i](./README.md#packages)", "index.md", root), "[i](/docs/getting-started#packages)");
+  assert.equal(rewriteLinks("[i](../README.md)", "concepts/agents.md", root), "[i](/docs)");
+  assert.equal(rewriteLinks("[i](./README.md#packages)", "index.md", root), "[i](/docs#packages)");
+});
+
+test("serves the docs section at the docs root", async () => {
+  const root = await tree(["docs/index.md", "docs/agents.md", "reference/agent.md"]);
+  assert.equal(rewriteLinks("[a](../docs/agents.md#ids)", "reference/agent.md", root), "[a](/docs/agents#ids)");
+  assert.equal(rewriteLinks("[h](./index.md)", "docs/agents.md", root), "[h](/docs)");
+});
+
+test("maps links from outside the guide back into it", async () => {
+  const root = await tree(["docs/tools.md"]);
+  assert.equal(
+    rewriteLinks("[t](../../examples/guide/docs/tools.md)", "../../packages/core/README.md", root),
+    "[t](/docs/tools)",
+  );
+  assert.equal(
+    rewriteLinks("[s](../server/README.md)", "../../packages/core/README.md", root),
+    "[s](https://github.com/tessar-ai/tessar/blob/main/packages/server/README.md)",
+  );
+  assert.equal(
+    rewriteLinks("[p](tool-approval.ts)", "../plugins/README.md", root),
+    "[p](https://github.com/tessar-ai/tessar/blob/main/examples/plugins/tool-approval.ts)",
+  );
+});
+
+test("syncDocs writes the docs section into a URL-less group folder", async () => {
+  const src = await tree(["meta.json", "docs/meta.json", "docs/index.md"]);
+  const target = await tree([]);
+  await syncDocs(src, target);
+  const out = (await readdir(target, { recursive: true })).map((p) => p.replaceAll("\\", "/")).sort();
+  assert.deepEqual(out, ["(docs)", "(docs)/index.md", "(docs)/meta.json", "meta.json"]);
+});
+
+test("syncDocs fills a readme page from the package README", async () => {
+  const repo = await mkdtemp(join(tmpdir(), "sync-docs-repo-"));
+  const guide = join(repo, "examples", "guide");
+  await mkdir(join(guide, "docs"), { recursive: true });
+  await mkdir(join(guide, "integrations"), { recursive: true });
+  await mkdir(join(repo, "packages", "openai"), { recursive: true });
+  await writeFile(join(guide, "docs", "tools.md"), "x");
+  await writeFile(
+    join(guide, "integrations", "openai.md"),
+    "---\ntitle: OpenAI\nreadme: packages/openai/README.md\n---\n\n# OpenAI\n\nSee the README.\n",
+  );
+  await writeFile(
+    join(repo, "packages", "openai", "README.md"),
+    "# @tessar/openai\n\nUse [tools](../../examples/guide/docs/tools.md).\n",
+  );
+  const target = await tree([]);
+  await syncDocs(guide, target);
+  const page = await readFile(join(target, "integrations", "openai.md"), "utf8");
+  assert.equal(page, "---\ntitle: OpenAI\nreadme: packages/openai/README.md\n---\n\nUse [tools](/docs/tools).\n");
 });
 
 test("drops the first body H1 after frontmatter, with LF or CRLF, and keeps later headings", () => {

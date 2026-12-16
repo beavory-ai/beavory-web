@@ -3,9 +3,9 @@ title: HTTP API
 description: Every route of the Tessar server by resource, with verbs, success statuses, query parameters and the error envelope.
 ---
 
-Routes served by `@tessar/server`. Set up hosting in [Serve agents over HTTP](/docs/guides/server) and call them with the [client](/docs/guides/client). The live OpenAPI 3.1 document is served at `GET /openapi.json` (configurable with `openapiPath`, which must be outside `/api`). All routes live under the optional `prefix` and `/api`.
+Routes served by `@tessar/server`. Set up hosting in [Serve agents over HTTP](/docs/server) and call them with the [client](/docs/client). The live OpenAPI 3.1 document is served at `GET /openapi.json` (configurable with `openapiPath`, which must be outside `/api`). All routes live under the optional `prefix` and `/api`.
 
-Request and response bodies are JSON. Sessions, threads and records exist only for agents registered through a Controller; otherwise they answer 404 `SessionsNotSupported`. When `auth` is configured, every route below requires it; see [Authenticate server requests](/docs/guides/auth).
+Request and response bodies are JSON. Sessions, threads and records exist only for agents registered through a Controller; otherwise they answer 404 `SessionsNotSupported`. When `auth` is configured, every route below requires it; see [Authenticate server requests](/docs/server/auth).
 
 ## Agents
 
@@ -77,10 +77,29 @@ All paths start with `/api/agents/:agentId/sessions/:sessionId`.
 | GET | `/api/agents/:agentId/records/:namespace` | 200 | Page. Query `scope`, `limit`, `cursor`. |
 | GET | `/api/agents/:agentId/records/:namespace/:recordId` | 200 | Query `scope`. |
 
+## Graphs
+
+Registered with `new Tessar({ graphs: [{ graph, store }] })`. Checkpoints stay on the server: no response or event contains one.
+
+| Verb | Path | Success | Notes |
+| --- | --- | --- | --- |
+| GET | `/api/graphs` | 200 | Each graph's `id`, `nodes`, `mermaid`, `inputSchema`, `interruptions` and `links.runs`. |
+| GET | `/api/graphs/:graphId` | 200 | One graph. |
+| POST | `/api/graphs/:graphId/run` | 200 | Body `{ input, scope? }`. Answers the stored run once it completes, suspends or fails; a failed run is 200 with `status: "failed"`. |
+| POST | `/api/graphs/:graphId/stream` | 200 | Same body. SSE: every graph event in order, `event:` named by its `type`; `run.start` (with `runId`) comes first. Disconnecting does not cancel the run. |
+| GET | `/api/graphs/:graphId/runs` | 200 | Page, newest first. Query `status`, `scope`, `limit`, `cursor`. |
+| GET | `/api/graphs/:graphId/runs/:runId` | 200 | Query `scope`. |
+| GET | `/api/graphs/:graphId/runs/:runId/steps` | 200 | Page in step order. Query `scope`, `limit`, `cursor`. |
+| POST | `/api/graphs/:graphId/runs/:runId/resume` | 200 | Body `{ answers, scope? }`, answers keyed by interrupt id. 409 `GraphRunConflict` if the run is not suspended. |
+| POST | `/api/graphs/:graphId/runs/:runId/resume/stream` | 200 | Same body; SSE like `/stream`. |
+| DELETE | `/api/graphs/:graphId/runs/:runId` | 204 | Deletes the run and its steps. Query `scope`. |
+
 ## Conventions
 
 - Pages are `{ items, nextCursor }`. `limit` is 1 to 200. `scope` is a JSON-encoded object in the query string.
 - Unknown query parameters and unknown body fields are rejected with 400.
 - Request bodies are limited to 16 MiB (413 `PayloadTooLarge`).
+- IDs of new path-addressed resources must be URL segments other than `.` and `..`. HTTP Agent and graph registration applies the same rule.
 - Errors return `{ "error": ErrorInfo }` with the status from [Errors](/docs/reference/errors#http-status-mapping).
 - SSE responses use `text/event-stream`.
+- Graph SSE serializes `ctx.emit(undefined)` with `data: null`.

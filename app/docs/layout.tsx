@@ -10,12 +10,7 @@ export default function Layout({ children }: LayoutProps<"/docs">) {
       tree={source.getPageTree()}
       githubUrl={GITHUB}
       nav={{ mode: "auto", title: <LogoMark size={46} /> }}
-      links={[
-        { text: "Getting Started", url: "/docs/getting-started", active: "nested-url" },
-        { text: "Concepts", url: "/docs/concepts", active: "nested-url" },
-        { text: "Guides", url: "/docs/guides", active: "nested-url" },
-        { text: "Reference", url: "/docs/reference", active: "nested-url" },
-      ]}
+      tabMode="navbar"
       themeSwitch={{ enabled: false }}
     >
       {children}

@@ -76,10 +76,12 @@ An `ErrorInfo` is data, not a class instance. `errorFromInfo(info)` returns the 
 | --- | --- |
 | `AgentNotFound` | No agent with that id is registered. |
 | `ControllerNotFound` | No Controller with that id is registered. |
+| `GraphNotFound` | No graph with that id is registered. |
 | `SessionsNotSupported` | The agent has no Controller, so sessions, threads and records are unavailable. |
 | `Unauthorized`, `Forbidden` | The auth provider or `authorize` callback rejected the request. |
 | `InvalidAuthResult` | An auth provider returned an unusable result. |
 | `Disposed` | The runtime has shut down. |
+| `AlreadyListening` | `tessar.listen()` was called a second time on the same runtime. |
 
 ## HTTP status mapping
 
@@ -87,11 +89,11 @@ The server converts any thrown error into `{ "error": ErrorInfo }`. Errors with 
 
 | Status | Codes |
 | --- | --- |
-| 400 | `InvalidRequest`, `InvalidConfiguration`, `InvalidCursor`, `InvalidData`, `InvalidEvent`, `InvalidMessage`, `InvalidResumeResponse`, `InvalidUsage`, `SchemaIncompatible`, `UnknownTool`, `UnsupportedBoundary`, `UnsupportedModelSelection`, `UnsupportedOption` |
+| 400 | `InvalidRequest`, `InvalidConfiguration`, `InvalidCursor`, `InvalidData`, `InvalidEvent`, `InvalidMessage`, `InvalidResumeResponse`, `InvalidUsage`, `SchemaIncompatible`, `UnknownTool`, `UnsupportedBoundary`, `UnsupportedModelSelection`, `UnsupportedOption`, `GraphInvalidInput`, `GraphInvalidResume` |
 | 401 | `Unauthorized` |
 | 403 | `Forbidden` |
-| 404 | `NotFound`, `AgentNotFound`, `ControllerNotFound`, `SessionsNotSupported`, `CheckpointNotFound`, `InterruptNotFound`, `StreamNotFound`, `ThreadNotFound` |
-| 409 | `CommitConflict`, `AgentAlreadyBound`, `AlreadyResumed`, `AlreadyTerminal`, `Cancelled`, `ConsumerAlreadyAttached`, `InvalidTransition`, `ModelContextIncompatible`, `OperationDenied`, `OwnerActive`, `OwnershipLost`, `PluginStateIncompatible`, `RecoveryRequired`, `RegistrationConflict`, `ResumeIncompatible`, `SessionAgentMismatch`, `SessionBusy`, `StreamLimit`, `ThreadBusy`, `ThreadNotDeleted`, `ThreadNotSelected`, `ThreadReferenced`, `ThreadScopeMismatch`, `UnsafeForkPoint` |
+| 404 | `NotFound`, `AgentNotFound`, `ControllerNotFound`, `SessionsNotSupported`, `CheckpointNotFound`, `InterruptNotFound`, `StreamNotFound`, `ThreadNotFound`, `GraphRunNotFound` |
+| 409 | `CommitConflict`, `AgentAlreadyBound`, `AlreadyResumed`, `AlreadyTerminal`, `Cancelled`, `ConsumerAlreadyAttached`, `InvalidTransition`, `ModelContextIncompatible`, `OperationDenied`, `OwnerActive`, `OwnershipLost`, `PluginStateIncompatible`, `RecoveryRequired`, `RegistrationConflict`, `ResumeIncompatible`, `SessionAgentMismatch`, `SessionBusy`, `StreamLimit`, `ThreadBusy`, `ThreadNotDeleted`, `ThreadNotSelected`, `ThreadReferenced`, `ThreadScopeMismatch`, `UnsafeForkPoint`, `GraphRunConflict` |
 | 413 | `PayloadTooLarge` (body over 16 MiB) |
 | 429 | `InputQueueFull` |
 | 503 | `ControllerNotReady`, `Disposed`, `MissingModel`, `MissingProvider`, `StorageUnavailable` |

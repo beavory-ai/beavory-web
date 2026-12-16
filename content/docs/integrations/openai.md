@@ -1,0 +1,331 @@
+---
+title: OpenAI
+description: Chat, Responses and embedding models, native conversation state and reranking with @tessar/openai.
+readme: packages/openai/README.md
+---
+
+OpenAI Responses, Chat Completions and embedding models for Tessar.
+Requires Node 24.22.1 or newer and uses the official OpenAI SDK.
+
+```sh
+npm install @tessar/core @tessar/openai
+```
+
+```ts
+import { Agent } from "@tessar/core";
+import { OpenAIChat } from "@tessar/openai";
+
+const model = new OpenAIChat({
+  apiKey: process.env.OPENAI_API_KEY!,
+  model: process.env.OPENAI_MODEL!,
+});
+const agent = new Agent({
+  id: "assistant",
+  model,
+});
+
+const result = await agent.generate("Hello");
+console.log(result.output);
+
+const stream = agent.stream("Explain briefly", {
+  modelOptions: { reasoning: { effort: "low" }, max_output_tokens: 2048 },
+});
+for await (const event of stream) console.log(event);
+```
+
+Agent runs without Controller or public init/dispose. A string `model` override
+selects another model ID using the same client; another OpenAIChat instance
+can carry a different endpoint, API key and headers. Request overrides are
+execution-local and replace nested objects rather than deep-merging them.
+
+The constructor accepts official SDK client settings (`baseURL`,
+`defaultHeaders`, `maxRetries`, `timeout`, etc.) and native options for its API.
+`api` defaults to `"responses"`; select `"chat-completions"` for that endpoint:
+
+```ts
+const chat = new OpenAIChat({
+  api: "chat-completions",
+  apiKey: process.env.PROVIDER_API_KEY!,
+  baseURL: process.env.PROVIDER_BASE_URL!,
+  model: process.env.PROVIDER_MODEL!,
+  reasoning_effort: "high",
+  max_completion_tokens: 2048,
+});
+const chatAgent = new Agent({ id: "chat", model: chat });
+await chatAgent.generate("Hello", {
+  model: "another-model-on-this-connection",
+  modelOptions: { reasoning_effort: "low" },
+});
+```
+
+Choose fields supported by the target provider/model. Responses uses fields such
+as `reasoning` and `max_output_tokens`; Chat Completions uses `reasoning_effort`
+and `max_completion_tokens` (or legacy `max_tokens`). Types follow the selected
+SDK protocol. `providerId` remains optional and defaults to `"openai"`, including
+when using a compatible endpoint. It identifies a Controller registration, not
+the HTTP protocol.
+
+`withModel()` and model-ID overrides preserve the selected API and connection.
+To change API, endpoint, credentials or headers, pass a different provider instance
+as the execution's `model`. `api` never enters the request body and cannot be
+changed through `modelOptions`.
+
+Runtime-owned model/input/instructions/tools/stream fields cannot be overridden
+through `modelOptions`. Background execution, provider-managed conversations and
+`context_management` compaction are not supported by this loop. HTTP/SDK retries are not a mechanism
+for silently restarting a stream that has already emitted output.
+
+Unconfigured settings stay absent: Tessar does not inject temperature, reasoning,
+output limits, store/include, or SDK retry/timeout defaults. The SDK applies its
+own defaults. Configure `maxRetries` and `timeout` in the provider constructor
+when needed. `generate()` preserves native provider exceptions on failure.
+
+Ordered instruction sections are joined with `\n\n`: Responses receives one
+`instructions` string; Chat Completions receives one leading system message.
+Section IDs and orders are local metadata. Chat supports text, user images/files
+and function tools, including fragmented parallel calls and native reasoning
+continuity. Unsupported audio/deprecated function-call output is rejected. The
+Agent consumes one completion choice; `n` may be omitted or set to `1`.
+Responses accepts HTTP(S) URLs in file parts. Use inline PDF data for file
+parts sent through Chat Completions.
+
+Chat usage is available only when the endpoint reports it. To request streamed
+usage, explicitly configure `stream_options: { include_usage: true }`. Tessar
+does not add this option; absent usage remains unavailable rather than zero.
+
+Implicit prompt caching remains the provider default. Tessar adds no cache
+markers, history breakpoints or cache policy. Stable sections can precede changing
+sections using `order`; native cache options pass through only when configured.
+Cache hits still depend on the endpoint/model and the actual prompt prefix.
+
+`model.profile()` reads a cached/bundled metadata snapshot without starting network
+requests. `await model.refreshProfile()` explicitly refreshes provider metadata;
+metadata may be incomplete and carries provenance.
+The bundled OpenAI catalog applies to the default OpenAI endpoint. A gateway
+selected through `baseURL` or `OPENAI_BASE_URL` uses its own endpoint identity.
+
+`OpenAIChat`, `OpenAIEmbedding` and `OpenAIPlugin` are the public runtime exports. The low-level
+adapters are internal implementations. `OpenAIAPI`, `OpenAIChatOptions`,
+`OpenAIModelOptions`, `OpenAIChatModelOptions`, `OpenAIPluginOptions` and `OpenAIOptions` remain public
+types for application configuration. `OpenAIEmbeddingOptions` describes the
+embedding constructor. For example, `OpenAIAPI` describes
+`"responses" | "chat-completions"`; importing it does not load a runtime value.
+
+`OpenAIPlugin` registers a provider with a Controller. Passing an executable model
+to Controller already registers its provider; do not additionally register the
+same provider ID with a plugin.
+
+The plugin accepts the same protocol, connection and native request options as
+`OpenAIChat`, except `model`: the registered factory selects that per request.
+Set credentials before attaching the plugin so the SDK can resolve its connection.
+For example, `new OpenAIPlugin({ api: "chat-completions", providerId: "gateway",
+connectionId: "gateway-main", baseURL: "https://gateway.example/v1", temperature: 0.2 })`.
+Omitted native request options are not supplied by Tessar.
+
+Each new provider has a separate opaque connection identity; `withModel()` keeps
+the existing client and identity. A Controller retains explicitly named executable
+connections supplied to Session selection in its current runtime, including when
+reopening a Session handle. After restart, recreate/register the original binding
+with a stable `connectionId`; stored references do not contain executable clients
+or credentials. Changing the endpoint or protocol under that ID is rejected.
+
+This is an early 0.x release. See the
+[repository](https://github.com/tessar-ai/tessar) for complete contracts.
+
+## Embeddings
+
+```ts
+import { OpenAIEmbedding } from "@tessar/openai";
+
+const model = new OpenAIEmbedding({
+  apiKey: process.env.OPENAI_API_KEY,
+  model: "text-embedding-3-small",
+  // Optional; values illustrate configuration rather than Tessar defaults.
+  dimensions: 1024,
+  timeout: 30_000,
+  maxRetries: 3,
+});
+
+const vectors = await model.embedDocuments([
+  "Employees receive twelve days of annual leave.",
+  "Leave requests require manager approval.",
+]);
+const queryVector = await model.embedQuery("How many days of leave do employees get?");
+```
+
+The instance runs directly and matches the `EmbeddingModel` interface exported
+by `@tessar/rag`. This package does not depend on RAG or its document parsers.
+
+`model.ref` is readonly and frozen: `{ providerId: "openai", modelId: modelName }`
+for the default OpenAI endpoint. Other endpoints include a stable `connectionId`
+derived from a SHA-256 hash of the SDK-resolved base URL, ignoring trailing
+slashes. The URL itself, API key and transport headers are not stored in the ref.
+A vector store can receive this
+instance as `embedding`, persist its identity and perform document/query embedding
+without repeating the model configuration or dimensions:
+
+```ts
+import Database from "libsql";
+import { LibsqlVectorStore } from "@tessar/libsql/vector";
+
+const database = new Database("./vectors.db");
+try {
+  const store = new LibsqlVectorStore({ database, embedding: model });
+  try {
+    await store.insert(chunks);
+    const results = await store.search("What does the handbook say?", { topK: 5 });
+  } finally {
+    await store.close();
+  }
+} finally {
+  database.close();
+}
+```
+
+Install `@tessar/libsql`, `libsql@0.5.29` and its optional peer `@tessar/rag`
+to use that entry. The application owns and closes the native database.
+Dimensions are inferred by the store from actual vectors. Changing the endpoint
+changes the ref even when the model name and dimensions match, so a store rejects
+the incompatible connection. Separate instances using the same endpoint share an
+identity, and rotating an API key does not change it. The ref cannot detect
+changed weights or routing behind an unchanged endpoint/model name.
+
+Existing collections using the default OpenAI endpoint keep their identity.
+Older collections made with a custom endpoint lack its connection identity and
+are rejected rather than adopted automatically. Keep their data and use a new
+collection for new ingestion. Tessar does not migrate or re-embed stored data.
+
+| Constructor option | Behavior |
+| --- | --- |
+| `model` | Required model ID; choose an embedding model supported by the endpoint |
+| SDK client settings | `apiKey`, `baseURL`, `defaultHeaders`, `organization`, `project`, `fetch`, `timeout`, `maxRetries`, etc. retain their official SDK behavior |
+| `dimensions` | Optional requested vector length; support depends on the model |
+| `user` | Optional native request user identifier |
+| `encoding_format` | Optional `float` or `base64`; both return numeric arrays from Tessar |
+
+`embedDocuments(input: readonly (string | { text: string })[])` returns `Promise<number[][]>` in input
+order, using response indices. `embedQuery(input: string)` returns
+`Promise<number[]>`. Pass raw strings, Content[] or Chunk[] directly; objects
+contribute only their text. Metadata, source, page numbers and position are not
+sent to the model. Text/newlines are preserved and extracted text is snapshotted
+when the call starts. Each input item remains one embedding unit, with no
+automatic loading, chunking or concatenation. An empty document array returns
+`[]` without sending a request.
+Without `batchSize`, each nonempty method call makes one SDK embeddings call.
+To split document arrays into requests and run them in parallel:
+
+```ts
+const embedding = new OpenAIEmbedding({
+  apiKey: process.env.OPENAI_API_KEY,
+  model: "text-embedding-3-small",
+  batchSize: 100,
+  concurrency: 3,
+});
+const vectors = await embedding.embedDocuments(chunks);
+```
+
+`batchSize` and `concurrency` must be positive safe integers. Concurrency defaults
+to 1 and applies per embedDocuments call. With 101 inputs and batchSize 100,
+requests contain 100 and 1 inputs. Every text remains unchanged; the result
+contains one vector per input in its original order, even when requests finish
+out of order. These settings are not sent to the provider; embedQuery is unchanged.
+
+On failure, no new batches start. Already running requests settle before the
+method throws the original failure; they may still incur charges. No partial
+result is returned, and inconsistent vector dimensions across batches are rejected.
+Provider errors and SDK retries keep their existing behavior. Tessar does not
+count tokens, truncate text, infer limits or split rejected batches again.
+The provider enforces its model and request-size limits.
+
+Tessar forwards supplied options and leaves SDK defaults to the SDK. In the
+currently installed SDK, omitting encoding_format uses base64 on the wire and
+the SDK decodes it automatically. Explicit base64 responses are decoded by the
+adapter; application results remain `number[]`/`number[][]`.
+
+Both methods call `/embeddings`. For compatible endpoints requiring different
+document/query parameters, supply their native JSON body fields:
+
+```ts
+const embedding = new OpenAIEmbedding({
+  apiKey: process.env.EMBEDDING_API_KEY,
+  baseURL: "https://openrouter.ai/api/v1",
+  model: "your-embedding-model",
+  documentOptions: { input_type: "search_document" },
+  queryOptions: { input_type: "search_query" },
+});
+```
+
+These optional objects override shared request fields for their respective
+method. For endpoints using `task`, use that field instead, for example
+`documentOptions: { task: "retrieval.passage" }` and
+`queryOptions: { task: "retrieval.query" }`. Values depend on the endpoint/model.
+Tessar snapshots the options, sends them unchanged, and never infers task names
+or adds prefixes. Omitting them preserves the SDK/server defaults. Model, input,
+connection settings and the two method option objects cannot be overridden
+inside these objects. Endpoints using other wire protocols need their own
+implementation of the embedding contract.
+
+OpenAI SDK errors propagate unchanged, including native status/requestID fields
+and timeout errors. Retry behavior is owned by the SDK. Invalid runtime input
+uses TessarError; malformed vectors or response indices rejected by the adapter
+use TessarError with source `provider`. No state is persisted and no Agent,
+Controller, Session, initialization or extra plugin registration is required.
+
+## Restoring native conversation state
+
+For durable conversations, assign a stable, nonsecret connection identity:
+
+```ts
+const model = new OpenAIChat({
+  connectionId: "primary-openai",
+  model: "your-model",
+  apiKey: process.env.OPENAI_API_KEY,
+});
+```
+
+Recreate that binding after restart. Stored continuity includes provider,
+connection, protocol and effective endpoint; reusing the ID with a different
+endpoint/protocol is rejected. API keys and transport headers are not included
+in the descriptor. Unspecified connection IDs remain random and isolated.
+
+Endpoints containing URL userinfo, a query or a fragment are stored as a SHA-256
+fingerprint in connection descriptors and Responses continuity. HTTP still uses
+the original SDK URL; ordinary endpoints retain their existing representation.
+Existing checkpoints containing a raw URL with userinfo, a query or a fragment
+are not rewritten and no longer match the new fingerprint. Handle that saved
+binding explicitly when restoring it, and rotate any credentials previously
+stored there; Tessar does not migrate or erase it.
+
+Legacy native state has only its old connection ID. An application may explicitly
+reuse that saved ID after verifying the original endpoint/protocol itself; Tessar
+cannot infer or attest that binding during SQLite migration. Neither the
+connection ID nor its descriptor is forwarded as a native request parameter.
+
+## Rerank candidates
+
+```ts
+import { OpenAIReranker } from "@tessar/openai";
+
+const reranker = new OpenAIReranker({
+  endpoint: "https://openrouter.ai/api/v1/rerank",
+  apiKey: process.env.OPENROUTER_API_KEY!,
+  model: "cohere/rerank-4-pro",
+});
+const ranked = await reranker.rerank("question", candidates, { topK: 5 });
+```
+
+Candidates can be strings, Content/Chunk objects or search results containing
+`content.text`. Only text is sent. Results are `{ document: originalCandidate,
+score: providerRerankScore }[]`, sorted descending; original retrieval scores
+remain inside the candidate. `topK` defaults to 5, capped at candidate count;
+optional `score_threshold` uses the provider's native scale. Empty input skips
+HTTP. Pass `signal` in the method options to cancel the request and response
+read, for example `{ signal: context.signal }` inside a Tessar tool.
+Constructor requires a complete endpoint, API key and model; optional
+`fetch` supplies the transport. The endpoint must accept
+`{ model, query, documents: string[], top_n }` and return
+`{ results: [{ index, relevance_score }] }`, as native Cohere and OpenRouter do.
+No protocol inference, retries, hybrid fusion or context injection is performed.
+Validation uses TessarError, as in the embedding adapter.
+Native transport errors propagate; HTTP errors use `RerankFailed` with
+status details; malformed results use `InvalidData`/source `provider`.

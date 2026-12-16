@@ -51,10 +51,10 @@ export function CallToAction() {
           Start with an agent that calls a tool. Write your first plugin when you want to change how it runs.
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <Link href="/docs/getting-started/quick-start" className={`${BUTTON} bg-accent text-white`}>
+          <Link href="/docs/quick-start" className={`${BUTTON} bg-accent text-white`}>
             Quick start
           </Link>
-          <Link href="/docs/concepts/plugins-and-hooks" className={`${BUTTON} border border-fg/30 hover:text-accent`}>
+          <Link href="/docs/plugins/plugins-and-hooks" className={`${BUTTON} border border-fg/30 hover:text-accent`}>
             Write a plugin
           </Link>
         </div>

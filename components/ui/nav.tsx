@@ -6,8 +6,9 @@ import Logo from "./logo";
 
 const links = [
   { href: "/docs", label: "Docs" },
-  { href: "/docs/concepts/plugins-and-hooks", label: "Plugins" },
-  { href: "/docs/guides/cli", label: "CLI" },
+  { href: "/docs/plugins/plugins-and-hooks", label: "Plugins" },
+  { href: "/docs/integrations/openai", label: "Integrations" },
+  { href: "/docs/reference/agent", label: "Reference" },
   { href: "https://github.com/tessar-ai/tessar", label: "GitHub" },
 ];
 
@@ -28,7 +29,7 @@ const Nav = () => {
     <header className="relative z-50 mx-auto w-full max-w-7xl px-6 py-3">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-6">
         <nav className={side}>
-          {links.slice(0, 2).map((l) => (
+          {links.slice(0, 3).map((l) => (
             <Link key={l.href} href={l.href} className={link}>
               {l.label}
             </Link>
@@ -38,7 +39,7 @@ const Nav = () => {
         <Logo className="relative pl-[0.2em] col-start-2" />
 
         <nav className={side}>
-          {links.slice(2).map((l) => (
+          {links.slice(3).map((l) => (
             <Link key={l.href} href={l.href} className={link}>
               {l.label}
             </Link>
