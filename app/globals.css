@@ -1,15 +1,50 @@
 @import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+@import 'fumadocs-ui/css/generated/notebook.css';
+
+.dark {
+  --color-fd-background: var(--color-bg);
+}
+
+/* Docs use the Tessera palette; the landing page keeps the tokens above. */
+html.dark:has(.fd-docs-tessera) {
+  font-family: var(--font-tessera);
+  --color-fd-background: var(--color-grout);
+  --color-fd-card: var(--color-tile);
+  --color-fd-secondary: var(--color-tile);
+  --color-fd-muted: var(--color-tile);
+  --color-fd-accent: var(--color-tile);
+  --color-fd-foreground: var(--color-chalk);
+  --color-fd-card-foreground: var(--color-chalk);
+  --color-fd-popover: var(--color-tile);
+  --color-fd-popover-foreground: var(--color-chalk);
+  --color-fd-secondary-foreground: var(--color-chalk);
+  --color-fd-accent-foreground: var(--color-chalk);
+  --color-fd-muted-foreground: #A8A19A; /* lightened stone: 5.6:1 on tile */
+  --color-fd-primary: var(--color-ember);
+  --color-fd-ring: var(--color-ember);
+  --color-fd-border: color-mix(in oklab, var(--color-chalk) 12%, var(--color-grout));
+}
 
 @theme inline {
-  --color-bg: #0e0d0c;
+  --color-bg: #242424;
   --color-surface: #171514;
   --color-line: #2a2623;
-  --color-fg: #f5f1ec;
+  --color-fg: #F4F4F4;
   --color-muted: #8f8780;
-  --color-accent: #f5664a;
+  --color-accent: #F05A1E;
   --color-accent-hover: #ff8268;
   --font-mono: var(--font-geist-mono);
   --font-display: var(--font-barlow);
+
+  --color-grout: #1E1D1B;
+  --color-tile: #2C2A27;
+  --color-chalk: #EDEBE7;
+  --color-stone: #8F8780;
+  --color-ember: #F05A1E;
+  --color-lapis: #3D5AFE;
+  --font-tessera: var(--font-bricolage);
 
   --animate-drift-1: drift-1 14s ease-in-out infinite;
   --animate-drift-2: drift-2 18s ease-in-out infinite;
@@ -76,14 +111,24 @@
 }
 
 @layer base {
-  html {
-    @apply bg-bg font-mono text-fg;
+
+  html.dark,
+  html:has(.site-shell) {
     color-scheme: dark;
+  }
+
+  html:has(.site-shell) {
+    @apply bg-bg font-mono text-fg;
     scrollbar-width: thin;
     scrollbar-color: var(--color-accent) var(--color-bg);
   }
 
-  ::selection {
+  body:has(.site-shell) {
+    background-color: transparent;
+    color: inherit;
+  }
+
+  .site-shell ::selection {
     background: var(--color-accent);
     color: var(--color-bg);
   }
@@ -102,6 +147,16 @@
       linear-gradient(to bottom left, var(--color-accent) 50%, transparent 50%),
       linear-gradient(to top right, var(--color-accent) 50%, transparent 50%),
       linear-gradient(to top left, var(--color-accent) 50%, transparent 50%);
+  }
+
+  /* Two-step staircase corners on the 4px half-cell, echoing the frame's cut corners. */
+  .pixel-corners {
+    clip-path: polygon(
+      0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0,
+      calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px,
+      100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%,
+      8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px)
+    );
   }
 
   .glow-border {

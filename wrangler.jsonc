@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tessar-ai",
+  "compatibility_date": "2026-12-08",
+  "workers_dev": true,
+  // No Worker script: Cloudflare serves the static export directly, applying out/_redirects.
+  "assets": {
+    "directory": "./out",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

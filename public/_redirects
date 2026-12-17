@@ -1,0 +1,29 @@
+# Tab roots without their own page.
+/docs/plugins /docs/plugins/plugins-and-hooks 302
+/docs/integrations /docs/integrations/openai 302
+/docs/reference /docs/reference/agent 302
+
+# Pages moved when the docs split into Docs, Plugins, Integrations and Reference.
+# Every rule is exact: on Cloudflare a placeholder rule can win over a more specific one.
+/docs/getting-started /docs 301
+/docs/concepts /docs/agents 301
+/docs/guides /docs/server 301
+/docs/getting-started/installation /docs/installation 301
+/docs/getting-started/quick-start /docs/quick-start 301
+/docs/concepts/agents /docs/agents 301
+/docs/concepts/tools /docs/tools 301
+/docs/concepts/streaming /docs/streaming 301
+/docs/concepts/sessions-and-threads /docs/sessions-and-threads 301
+/docs/concepts/state-and-checkpoints /docs/state-and-checkpoints 301
+/docs/concepts/plugins-and-hooks /docs/plugins/plugins-and-hooks 301
+/docs/guides/server /docs/server 301
+/docs/guides/client /docs/client 301
+/docs/guides/cli /docs/cli 301
+/docs/guides/rag /docs/rag 301
+/docs/guides/graph /docs/graph 301
+/docs/guides/typesafe /docs/typesafe 301
+/docs/guides/workspace-tools /docs/plugins/workspace-tools 301
+/docs/guides/auth /docs/server/auth 301
+/docs/integrations/auth /docs/server/auth 301
+/docs/guides/storage /docs/integrations/storage 301
+/docs/guides/opentelemetry /docs/integrations/opentelemetry 301

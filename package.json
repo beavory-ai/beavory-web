@@ -6,9 +6,17 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "sync-docs": "node scripts/sync-docs.mjs",
+    "cf:preview": "next build && wrangler dev",
+    "cf:deploy": "next build && wrangler deploy",
+    "test": "node --test \"scripts/*.test.mjs\""
   },
   "dependencies": {
+    "@types/mdx": "^2.0.14",
+    "fumadocs-core": "^16.19.7",
+    "fumadocs-mdx": "^15.6.4",
+    "fumadocs-ui": "npm:@fumadocs/base-ui",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0"
@@ -21,7 +29,8 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.173.1"
   },
   "packageManager": "pnpm@12.16.1"
 }
