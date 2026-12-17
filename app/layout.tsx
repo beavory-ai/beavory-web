@@ -27,11 +27,13 @@ export const metadata: Metadata = {
 const RootLayout = ({ children }: LayoutProps<"/">) => (
   <html
     lang="en"
-    className={`${mono.variable} ${display.variable} ${tessera.variable} antialiased`}
+    className={`${mono.variable} ${display.variable} ${tessera.variable} dark antialiased`}
+    style={{ colorScheme: "dark" }}
     suppressHydrationWarning
   >
     <body className="flex min-h-svh flex-col" suppressHydrationWarning>
-      <RootProvider theme={{ forcedTheme: "dark", defaultTheme: "dark" }} search={{ options: { type: "static", api: "/api/search.json" } }}>{children}</RootProvider>
+      {/* The site is always dark, so the theme provider (and its inline script) is off. */}
+      <RootProvider theme={{ enabled: false }} search={{ options: { type: "static", api: "/api/search.json" } }}>{children}</RootProvider>
     </body>
   </html>
 );
