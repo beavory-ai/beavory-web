@@ -56,7 +56,7 @@ The CLI does not run or serve your project. To serve it over HTTP/SSE, install `
 
 ## 6. Run graphs
 
-`tessar graph` lists, runs, resumes and draws the graphs registered in `src/index.ts`. See [Run graphs from the CLI](/docs/graph#7-run-graphs-from-the-cli).
+`tessar graph` lists, runs, resumes and draws the graphs registered in `src/index.ts`. See [Run graphs from the CLI](/docs/graph#8-run-graphs-from-the-cli).
 
 ## Next steps
 
