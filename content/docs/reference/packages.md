@@ -19,10 +19,11 @@ Install only what your application uses. Core stays minimal; everything else is 
 | Package | Provides | Entries |
 | --- | --- | --- |
 | `@tessar/openai` | OpenAI Responses, Chat Completions and embedding models. | `.` |
-| `@tessar/rag` | Document reading and structure-aware chunking. See [Retrieve with RAG](/docs/rag). | `.` |
+| `@tessar/rag` | Document reading and structure-aware chunking. See [Retrieve with RAG](/docs/rag) and the [RAG reference](/docs/reference/rag). | `.` |
 | `@tessar/graph` | Graph workflows: typed state, conditional and parallel steps, node-level suspend and resume, and stored runs. See [Build workflows with graphs](/docs/graph). | `.`, `./testing` (store conformance suite) |
-| `@tessar/typesafe` | Typed inference with retries, cancellation and optional record persistence. See [Make decisions with TypeSafe](/docs/typesafe). | `.` |
+| `@tessar/typesafe` | Typed inference with retries, cancellation and optional record persistence. See [Make decisions with TypeSafe](/docs/typesafe) and the [TypeSafe reference](/docs/reference/typesafe). | `.` |
 | `@tessar/workspace` | Local file and shell tools. See [Give an agent workspace tools](/docs/plugins/workspace-tools). | `.` |
+| `@tessar/code-mode` | Code Mode: the model writes one script that calls many tools, and finds them with `codemode.search` and `codemode.describe`. See [Code Mode](/docs/plugins/code-mode). | `.` |
 | `@tessar/sandbox` | The `Sandbox` interface, `LocalSandbox` and `DockerSandbox` for Workspace commands and Code Mode scripts. See [Sandbox](/docs/plugins/sandbox). | `.`, `./testing` (sandbox conformance suite) |
 
 ## Plugins and observability
@@ -42,7 +43,7 @@ Pass your own connection to a backend. See [Persist conversations](/docs/integra
 | `@tessar/postgresql` | PostgreSQL | `.`, `./vector`, `./graph` |
 | `@tessar/mongodb` | MongoDB | `.`, `./vector`, `./graph` |
 
-The `./vector` entry adds vector and BM25 search. The `./graph` entry adds a graph run store for `@tessar/graph`; see [Store runs](/docs/graph#6-store-runs).
+The `./vector` entry adds vector and BM25 search. The `./graph` entry adds a graph run store for `@tessar/graph`; see [Store runs](/docs/graph#store-runs).
 
 ## Authentication
 

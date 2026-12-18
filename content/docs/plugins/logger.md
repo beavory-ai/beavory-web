@@ -1,93 +1,129 @@
 ---
 title: Logger
-description: Log Agent and Session events to the console or JSON Lines files with @tessar/logger.
-readme: plugins/logger/README.md
+description: Log Agent and Session events as JSON to the console, to JSON Lines files or to your own destination with @tessar/logger.
 ---
 
-Standalone structured logging plugin for Tessar. Requires Node 24.22.1 or newer.
+`@tessar/logger` writes one JSON object for each lifecycle event of a run: streams starting and ending, turns, model calls, tool calls, Session changes and errors. Add it as a plugin and every execution of the Controller is logged, with no change to your Agent.
+
+## Quickstart
+
+Install the package:
 
 ```sh
-npm install @tessar/core @tessar/logger
+npm install @tessar/logger
 ```
 
+Save this as `logger.ts`:
+
 ```ts
-import { Controller } from "@tessar/core";
+import { Agent, Controller } from "@tessar/core";
+import { ScriptedProvider } from "@tessar/core/testing";
 import { LoggerPlugin } from "@tessar/logger";
 
-const controller = new Controller({
-  id: "app",
-  agent,
-  plugins: [new LoggerPlugin()],
-});
+const agent = new Agent({ id: "assistant", model: new ScriptedProvider([{ text: "Hello!" }]) });
+const controller = new Controller({ id: "my-app", agent, plugins: [new LoggerPlugin()] });
+
+try {
+  await controller.initialize();
+  await agent.generate("Say hello.");
+} finally {
+  await controller.dispose(); // waits for pending log writes
+}
 ```
 
-For a managed installation, call `manager.install("@tessar/logger")` with the
-`PluginManager` from `@tessar/core/plugin`. The default export is a configured
-logger instance that loads by package name. See the
-[plugin guide](/docs/plugins/plugins-and-hooks).
+Run `node logger.ts`. Each event is one line on stderr:
 
-## Logger transports
+```text
+{"type":"ready","payload":{"agentId":"assistant"},"controllerId":"my-app","agentId":"assistant","timestamp":"...","level":"info"}
+{"type":"stream.started","payload":{...},"controllerId":"my-app","agentId":"assistant","threadId":"...","streamId":"...","level":"info"}
+```
 
-Logger writes JSON lifecycle/error entries to stderr by default. Configure its
-minimum level and destinations through `transports`:
+What to know:
+
+- An entry is the event itself (`type`, `payload`, `timestamp` and IDs such as `threadId` and `streamId`) plus a `level`.
+- Await `controller.dispose()` before your process exits. It drains pending writes and closes the transports.
+- Replace `ScriptedProvider` with your real model; the logger does not depend on it.
+
+## When to use it
+
+- **Use the logger** for local development, debugging and plain JSON logs you ship to a log service.
+- **Use [OpenTelemetry](/docs/integrations/opentelemetry)** for traces with spans and timing in an observability backend.
+
+## Set the level
 
 ```ts
-import {
-  LoggerPlugin, ConsoleTransport, FileTransport, logGroup,
-} from "@tessar/logger";
+const logger = new LoggerPlugin({ level: "debug" });
+```
+
+The default is `info`: lifecycle events and model responses. `debug` adds input messages, full model requests, text and reasoning deltas, tool progress and token usage, which is a lot of output. A suspended run logs at `warn`, and an event that carries an error at `error`.
+
+## Write to files
+
+Entries go to the console unless you set `transports`. `FileTransport` appends JSON Lines to a file, and `groupBy` splits them by Session, Thread or stream:
+
+```ts
+import { ConsoleTransport, FileTransport, LoggerPlugin, logGroup } from "@tessar/logger";
 
 const logger = new LoggerPlugin({
-  level: "debug",
   transports: [
     new ConsoleTransport(),
     new FileTransport({ path: "./logs/app.jsonl", groupBy: logGroup.session }),
   ],
 });
-// Pass logger in Controller's plugins array and await controller.initialize().
-// Await controller.dispose() before exiting to drain logs and close transports.
 ```
 
-`level` defaults to `info`. Thresholds are `debug < info < warn < error`.
-Debug includes input messages, model requests, text/reasoning deltas, tool
-progress and model usage; info includes lifecycle events and model responses. Suspension is warn;
-events carrying an error are error. Filtering happens before transport delivery.
-Omitting `transports` uses ConsoleTransport; `transports: []` disables output.
+- With `logGroup.session`, entries go to `logs/sessions/<sessionId>/<threadId>.jsonl`. Entries without those IDs go to `path` itself.
+- Parent directories are created for you.
+- Use a separate file for each process or worker thread.
+- `transports: []` turns output off.
 
-`FileTransport` requires a full file `path`. It creates parent directories and
-appends one JSON object per line. Both `.log` and `.jsonl` contain JSON Lines;
-the extension supplied in `path` is reused for grouped files:
+## Send logs somewhere else
 
-| `groupBy` | File, for `path: "./logs/app.log"` |
-| --- | --- |
-| Omitted or `logGroup.none` | `logs/app.log` |
-| `logGroup.thread` | `logs/threads/<threadId>.log` |
-| `logGroup.session` | `logs/sessions/<sessionId>/<threadId>.log` |
-| `logGroup.stream` | `logs/streams/<streamId>.log` |
-
-An entry missing the required IDs goes to the original `path`, including a
-Session event without a Thread. IDs are encoded as portable filenames, while
-the original IDs remain in the JSON. Each FileTransport writes in queue order
-and combines consecutive entries that are already waiting for the same file.
-`write()` completes after its entry is written, and `close()` waits for pending writes.
-The transport repairs an incomplete final line before appending. Transports in
-one runtime share writer ownership. Use a separate log file for each process or
-worker thread.
-
-For another destination, implement the exported `LogTransport` contract:
+A transport is any object with `write(entry)` and an optional `close()`:
 
 ```ts
-interface LogTransport {
-  write(entry: LogEntry): void | Promise<void>;
-  close?(): void | Promise<void>;
+import { LoggerPlugin, type LogEntry, type LogTransport } from "@tessar/logger";
+
+class HttpTransport implements LogTransport {
+  readonly #url: string;
+  constructor(url: string) {
+    this.#url = url;
+  }
+  async write(entry: LogEntry): Promise<void> {
+    await fetch(this.#url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(entry),
+    });
+  }
 }
+
+const logger = new LoggerPlugin({
+  level: "warn",
+  transports: [new HttpTransport("https://logs.example.com/ingest")],
+});
 ```
 
-LoggerPlugin owns its transports and calls optional `close()` on cleanup. A
-failed transport is reported through diagnostics without preventing other
-transports from receiving the entry. Custom transport implementations choose
-their authentication, payload format and destination. See the
-[custom transport example](/docs/plugins/plugins-and-hooks).
-`LoggerOptions.write` has been removed; provide a transport instead.
+- The logger owns its transports and calls `close()` when the Controller is disposed.
+- A transport that throws is reported as a diagnostic. Other transports still get the entry, and the run continues.
+- Entries at `debug` can contain user messages and full model requests. Check what you send to a third party.
 
-This is an early 0.x release. See the
-[repository](https://github.com/tessar-ai/tessar) for usage and contracts.
+## Load it from a plugin directory
+
+The package's default export is a logger with default options, so a host using `PluginManager` can install it by name:
+
+```ts
+await manager.install("@tessar/logger");
+```
+
+See [Package and load plugins](/docs/plugins/authoring).
+
+## Next
+
+| Goal | Start here |
+| --- | --- |
+| Trace runs in an observability backend | [OpenTelemetry](/docs/integrations/opentelemetry) |
+| Write your own hook-based plugin | [Plugins and hooks](/docs/plugins/plugins-and-hooks) |
+| See what each event carries | [Events and hooks](/docs/reference/events-and-hooks) |
+
+The [`@tessar/logger` README](https://github.com/tessar-ai/tessar/blob/main/plugins/logger/README.md) has the full API: options, levels per event, file grouping and the `LogTransport` contract.

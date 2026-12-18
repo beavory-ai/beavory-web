@@ -46,7 +46,7 @@ A decision hook returns `{ decision, reason? }` or nothing to abstain. Each even
 }
 ```
 
-`pluginId` and `definitionId` must be non-empty strings, `definitionVersion` an integer of at least 1, and `payload` JSON. Resume with the interrupt id; see [State and checkpoints](/docs/state-and-checkpoints).
+`pluginId` and `definitionId` must be non-empty strings, `definitionVersion` an integer of at least 1, and `payload` JSON. Build it with `context.suspend(definition, payload)` from an interruption your plugin registered; see [`defineInterruption()`](/docs/reference/plugin#interruptions). Resume with the interrupt id; see [State and checkpoints](/docs/state-and-checkpoints#resume-a-paused-answer).
 
 ## Merge rule
 
@@ -57,7 +57,9 @@ Handlers run in registration order and results merge one by one:
 - A plain `allow` never replaces an earlier decision.
 - Otherwise the latest decision wins. Returning nothing abstains.
 
-A handler that throws fails the operation.
+A handler that throws fails the operation. For execution events such as `tool.before`, that ends the whole stream as `failed`.
+
+The set of handlers is fixed when an execution starts. After a resume or a recovery, only handlers that were registered at the start are consulted, so a `model.recover` handler must be attached before the execution it should recover begins.
 
 ## Helpers
 

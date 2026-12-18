@@ -1,285 +1,145 @@
 ---
-title: Writing a plugin
-description: Build a plugin class with hooks, state, interruptions and tracked effects, then distribute it as an npm package.
-readme: docs/plugin-authoring.md
+title: Package and load plugins
+description: Ship a plugin as a file or an npm package and let a Node host load and install plugins at startup with PluginManager.
 ---
 
-For the complete current event catalog, payloads, return types and plugin
-capabilities, see [Event hooks and Plugin API](https://github.com/tessar-ai/tessar/blob/main/docs/plugin-api-and-events.md).
+Most applications build their plugins in code and pass them to the Controller, as in [Plugins and hooks](/docs/plugins/plugins-and-hooks). This page is for the other case: a host, such as a CLI, that loads plugins it does not know at build time. You package a plugin as a module whose default export is the plugin instance, and the host loads it with `PluginManager` from `@tessar/core/plugin`.
 
-Use public exports from `@tessar/core`. Built-in and custom plugins are classes
-instantiated with `new`. Implement `Plugin` to describe the instance's ID and setup
-method; no base class or apiVersion is required. Setup receives `tessar: PluginContext`.
+## Quickstart
+
+Put a plugin file in a plugin directory. Save this as `.tessar/plugins/greeting.ts`:
 
 ```ts
-import { model, tool, thread, diagnostic, type Plugin, type PluginContext } from "@tessar/core";
+import { type Plugin, type PluginContext } from "@tessar/core";
 import { createTool } from "@tessar/core/tool";
 import { z } from "zod";
 
-export class GreetingPlugin implements Plugin {
+class GreetingPlugin implements Plugin {
   readonly id = "greeting";
+
   setup(tessar: PluginContext): void {
     tessar.tools.register(createTool({
       name: "greet",
-      description: "Greet one person",
+      description: "Greet one person by name.",
       inputSchema: z.object({ name: z.string() }),
-      execute: ({ name }) => `Hello, ${name}`,
+      execute: ({ name }) => `Hello, ${name}!`,
     }));
-    tessar.hook(model.usage, event => {
-      console.log(event.payload.usage);
-    });
   }
 }
 
 export default new GreetingPlugin();
 ```
 
-The Zod schema validates untrusted arguments and infers the executor's input.
-Tessar uses Zod 4's native input JSON Schema conversion for model descriptions.
-Return text or JSON, or `new ToolMessage(content, options)` for content parts and
-metadata. ToolMessage is always the normalized execution result; runtime binds
-the provider's toolCallId. Metadata stays in local state unless a plugin explicitly
-includes it in model context. Missing returns and non-JSON data are rejected.
-
-The same Tool can be declared directly in `new Agent({ id, tools: { greet: greetTool } })`;
-no plugin wrapper is required. All tools share hooks, registry snapshots and name
-conflict checks. Agent object keys are registered tool aliases; plugin registration
-uses the Tool's own name. Agent `tools.concurrency` defaults to three active
-executions and can be overridden. A Tool created with `exclusive: true` runs
-alone between the calls before and after it. Policy preparation and approvals happen
-before dispatch; executions can complete out of order, and results are published
-in call order before the next model call. Completed results are checkpointed
-individually and reused during recovery. If a dispatched tool's recovery outcome
-is unknown, Tessar cancels the stream and records the uncertain result in the
-Thread history. A verified result or an explicitly safe retry can continue the
-original stream.
-
-Use `tools.select` to filter advertised tools and `tool.before` to deny execution.
-Set `retry: { maxRetries, delayMs }` on a tool to retry connection failures and
-timeouts during execution. See the [tool guide](/docs/tools#retry-connection-failures).
-Per-tool limits, caching, sandboxing and conditional availability belong in tools
-or plugins.
-
-## Hooks and lifecycle
-
-`tessar.hook(tool.before, handler)` registers a typed hook. Import lowercase
-groups directly, without an `events` prefix. Hyphenated string segments have
-camelCase map keys: `thread.beforeDelete` is `"thread.before-delete"`, and
-`session.model.beforeChange` is `"session.model.before-change"`.
-Transform hooks return replacements;
-decision hooks return explicit allow/deny/continue/stop decisions. A later handler
-cannot overturn a denial: after `deny` or `stop`, remaining decision handlers are
-not called. A plain `allow` keeps an earlier handler's `select` or `continue`. Required handler failures stop execution; notification
-errors go to Controller diagnostics. Notifications do not expose mutable execution
-services. Session.subscribe is observation and is not awaited as a policy hook.
-
-`diagnostic` exposes Controller diagnostics through the same hook API.
-Error records carry an explicit source (`tessar`, `provider`, `plugin`, `tool`,
-`storage`, `application`) and available component identity. Provider/plugin
-exceptions retain their original objects in-process; JSON snapshots belong to
-trace/state. A diagnostic handler failure is isolated without emitting another
-diagnostic. `@tessar/logger` subscribes to lifecycle notifications and diagnostics;
-its default ConsoleTransport emits JSON to stderr. Configure `transports` with
-FileTransport or a custom LogTransport implementing `write(entry)` and optional `close()`.
-
-Custom events extend EventMap with HookSpec payload/result/context types. Their
-default runtime behavior is notification; use the optional registration options
-`{kind: "transformation" | "decision" | "barrier"}` for a custom non-notification
-contract. A host rejects conflicting kinds/versions for an existing event name.
-
-Session model changes and thread switches, and Thread forks,
-renames and deletions have awaited policy hooks. These five operation decisions
-accept only `{ decision: "allow" | "deny", reason?: string }` or `undefined`.
-Undefined allows; a denial rejects with `OperationDenied`. Invalid decisions
-reject with `InvalidHookResult`. They do not suspend an execution.
+Then load the directory from your host. Save this as `host.ts` next to `.tessar/`:
 
 ```ts
-tessar.hook(thread.beforeDelete, async (event, context) => {
-  const history = await context.thread.getHistory();
-  if (history.items.length > 0)
-    return { decision: "deny", reason: "Keep conversations with history" };
-});
-```
+import { resolve } from "node:path";
+import { Agent, Controller } from "@tessar/core";
+import { PluginManager } from "@tessar/core/plugin";
+import { ScriptedProvider } from "@tessar/core/testing";
 
-`thread.forked`, `thread.renamed` and `thread.deleted` run after successful
-persistence through Thread operations and Session wrappers. Session notifications
-such as `session.threadRenamed` additionally describe that Session's operation.
-Denial or storage failure does not emit success. Scope and storage busy checks
-still apply when a policy allows an operation.
+const manager = new PluginManager({ directory: resolve(".tessar"), hostUrl: import.meta.url });
+let controller: Controller | undefined;
 
-Session hooks receive `context.session`; execution hooks receive it when started
-through a Session. Thread execution/operation hooks receive `context.thread` when
-called through that handle. The Session capability exposes selection, thread
-operations and queued follow-up input; the Thread capability exposes identity and
-read APIs. Handles are not serialized into events or checkpoints. They are typed
-capabilities for trusted plugins, not a sandbox.
+try {
+  const plugins = await manager.load();
+  console.log(plugins.map(plugin => plugin.id)); // [ "greeting" ]
 
-`await session.model.switch(modelId, options)` waits for policy before changing the selection.
-Concurrent or reentrant Session control mutations reject with `SessionBusy`.
-Queued input retains the model/thread snapshot taken when it was accepted.
-
-Setup may return a disposer or register cleanup with tessar.defer. Setup failure
-rolls back its registrations. Captured executions keep detached plugin resources
-alive until release; new executions see the updated registry. Storage is fixed
-after initialization. Importing the core starts no runtime and performs no requests.
-
-## State, interruption and external work
-
-Instruction sections have optional numeric `order`. Add sections through a
-request transformation without depending on which plugin registered first:
-
-```ts
-import { buildInstruction, context, type Plugin, type PluginContext } from "@tessar/core";
-
-export class SkillsPlugin implements Plugin {
-  readonly id = "skills";
-  setup(tessar: PluginContext): void {
-    tessar.hook(context.prepare, event => ({
-      ...event.payload,
-      instructions: buildInstruction([
-        ...event.payload.instructions.sections,
-        { id: "skills.available", content: "<skills-available>...</skills-available>", order: 100 },
-      ]),
-    }));
-  }
+  const agent = new Agent({ id: "host", model: new ScriptedProvider([{ text: "Hi!" }]) });
+  controller = new Controller({ id: "host", agent, plugins });
+  await controller.initialize();
+} finally {
+  try { await controller?.dispose(); } finally { manager.dispose(); }
 }
 ```
 
-Sections sort by ascending order (omitted means zero), then ordinal ID for ties.
-IDs must be unique within the final instruction. Put stable content at lower
-orders and content that changes often at higher orders. The final request is
-normalized after `context.prepare` and `model.request`, even when a hook returns
-a plain instruction object. This controls instruction position independently of
-hook invocation order; transform hooks themselves still execute in registration
-order. Section IDs/orders do not become provider message metadata. Serialization
-and cache behavior remain provider concerns; there is no explicit breakpoint API.
+Run `node host.ts`. It prints `[ 'greeting' ]`.
 
-Use tessar.state.define for plugin namespaces, then state access at supported
-transform/decision boundaries. Thread/stream/turn state participates in Thread
-checkpoints. Explicit agent/session-owned CAS transactions have separate lifetimes;
-they are not atomic with a Thread checkpoint or rewound by a Thread fork.
+What to know:
 
-Register typed interruption contracts with tessar.interruptions.register.
-Decision context.suspend persists a request and cursor; response resolution must
-be deterministic. The host handles the UI and calls Session.resume later. Schema
-and interruption versions protect actual persisted data, independently of plugin
-setup. Optional plugin version/configuration identifiers guard continuation when
-the host needs to detect changed code or configuration after restart.
+- The default export must be a plugin object (with `id` and `setup`), not a class. The loader does not call `new` and does not call `setup()`: the Controller does.
+- `hostUrl: import.meta.url` makes the plugin's `@tessar/*` imports resolve to your host's copy of the SDK, so the plugin needs no copy of its own.
+- Dispose the manager after the Controller, in a `finally` block, even when loading or `initialize()` fails.
+- Node 24.22.1 or newer runs local `.ts` plugins directly, as long as they use only erasable TypeScript: no enums, no parameter properties, no TSX and no `tsconfig` path aliases.
 
-Tool context models.stream tracks auxiliary usage. effects.execute checkpoints
-intent/outcome for a registered effect; unknown outcomes need reconcile evidence.
-Plugins can register independent Agents with tessar.agent.register and call their
-public stream/generate APIs. Plugins own dispatch, process boundaries, relationships
-and aggregation of results or usage; core does not prescribe a child-execution protocol.
+## When to use PluginManager
 
-Raw I/O in an arbitrary callback is not automatically durable or exactly-once.
-Plugins own skill sources, long-term memory storage, command syntax, compression
-policy and subagent concurrency/process/result/error handling. Core supplies the
-generic state, hooks, checkpoints, progress, cancellation and trace mechanisms.
+- **Pass plugin instances** in code when your application decides its plugins. That covers most apps, servers included.
+- **Use PluginManager** when the people running your host choose the plugins: a CLI with a plugin folder, or one that installs plugins from npm.
 
-## Distribution
+`PluginManager` needs Node.js. Import it only from `@tessar/core/plugin`; the main `@tessar/core` entry does not depend on it.
 
-During development, instantiate the plugin class with `new` and pass the instance
-in Controller options. For external loading, default-export an instance, for example
-`export default new GreetingPlugin()`. The loader passes that instance to core;
-it does not instantiate classes or require a different plugin API.
-Node hosts can also import `PluginManager` from `@tessar/core/plugin`.
-The host chooses its directory, calls load before constructing Controller and keeps
-the manager alive through Controller disposal. Use a finally block even if loading
-or initialization fails. The loader does not call setup or install missing packages.
+## Lay out the plugin directory
+
+You choose the directory; `.tessar` is only an example. `load()` reads:
+
+```text
+.tessar/
+  plugins/           local plugins, loaded in name order
+    greeting.ts      a single-file plugin
+    audit/index.ts   a folder plugin; keep its helper modules in the folder
+  plugins.json       { "packages": ["@tessar/logger"] }, npm plugins to load
+  npm/               npm's package.json and node_modules, managed by install()
+```
+
+- Every top-level file in `plugins/` is treated as a plugin entry. Put helpers inside a folder plugin.
+- Plugin IDs must be unique across everything loaded.
+- Pass a list to load only some sources: `manager.load(["./plugins/greeting.ts", "@tessar/logger"])`. Relative paths start at the directory; package names resolve from `npm/`.
+- Neither the constructor nor `load()` creates the directory. Create `plugins/` yourself; `install()` creates `npm/`.
+
+## Install plugins from npm
 
 ```ts
 const manager = new PluginManager({ directory: resolve(".tessar"), hostUrl: import.meta.url });
-let controller: Controller | undefined;
 try {
-  const agent = new Agent({ id: "host", model });
-  const userPlugins = await manager.load();
-  controller = new Controller({ id: "host", agent, plugins: userPlugins });
-  await controller.initialize();
-  // Use the ordinary Agent/Session APIs.
+  await manager.install("@tessar/logger");
+  await manager.update();
+  await manager.remove("@tessar/logger");
 } finally {
-  try { await controller?.dispose(); }
-  finally { manager.dispose(); }
+  manager.dispose();
 }
 ```
 
-Discovery loads sorted files from `<directory>/plugins`, followed by package
-names in `<directory>/plugins.json`'s `packages` array. Each module must
-default-export a Plugin object. A plugin folder can expose `index.mjs`, `index.js`,
-`index.cjs`, `index.mts`, `index.ts` or `index.cts`. Put helper modules inside that
-folder; top-level files in plugins are treated as entry points. Declaration files
-are ignored. `load(["./custom.mjs", "some-package"])` selects explicit sources
-instead; relative paths resolve from the configured directory, while packages
-resolve from `<directory>/npm/`.
+- `install()` runs npm in `npm/`, saves the exact version and adds the package to `plugins.json`. A source can be an npm spec or a local path (relative to the plugin directory). For a git URL or tarball, pass the package name: `install("git+https://example.com/team/plugin.git#v1", { name: "my-plugin" })`.
+- `update()` updates every installed plugin, or one when you pass its name. A package from the npm registry moves to its latest version, saved exactly again; git and local sources go through `npm update`.
+- Run one mutating process per directory. npm may run package lifecycle scripts, and a failed npm run is not rolled back.
+- Node caches modules. Restart the host after you update or change a plugin on disk.
+
+Loading and installing run the plugin's code. Load only sources you trust.
+
+## Publish a plugin to npm
+
+Publish compiled JavaScript with the plugin instance as the default export. Declare `@tessar/core` as an optional peer dependency, so npm does not install a second copy of the SDK next to the host's, and as a dev dependency to build and type-check:
 
 ```json
 {
-  "packages": ["some-plugin", "@scope/another-plugin"]
+  "name": "@acme/tessar-greeting",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "files": ["dist"],
+  "peerDependencies": { "@tessar/core": "^0.1.0" },
+  "peerDependenciesMeta": { "@tessar/core": { "optional": true } },
+  "devDependencies": { "@tessar/core": "^0.1.0" }
 }
 ```
 
-Custom files in `plugins/` do not need entries in this configuration. The npm
-manifest and lockfile live at `npm/package.json` and `npm/package-lock.json`,
-with installed packages in `npm/node_modules/`. The host chooses the root directory
-name; `.tessar` is only the demo's default. Constructors and loading do not
-create this layout; `install()` creates the npm environment when needed. Custom
-plugin directories are created by the host or user.
+Also export the class, so applications that do not use `PluginManager` can create it with their own options. `@tessar/logger` does both: `new LoggerPlugin({ level: "debug" })` in code, and a default instance for `manager.install("@tessar/logger")`.
 
-Local plugins may import the host's public `@tessar/core` exports, including
-event groups, createTool and message classes, without installing another SDK copy.
-Scoped Node hooks map SDK imports in the plugin graph to the host, including lazy
-imports. Other imports resolve normally relative to the importing file; missing
-bare package imports can also resolve from the managed `npm/` environment, with
-the original import/require conditions. Dispose
-the manager after runtime shutdown to deregister those hooks.
+## Change a plugin without breaking saved work
 
-Node 24.22.1+ directly executes local erasable TypeScript. It does not process
-tsconfig aliases, TSX, enums or parameter-property transforms. npm packages must
-publish JavaScript and declare a compatible `@tessar/core` peer dependency.
-Mark that peer optional to avoid npm installing a separate SDK copy; use a
-development dependency to build and typecheck the plugin.
-The loader supplies the host SDK; it does not adapt incompatible APIs or invent a
-separate apiVersion. Existing plugin/interruption versions still guard saved work.
+Tessar saves each plugin's `version` and `configurationId` with every execution. Resuming or recovering work saved under a different value fails with `ResumeIncompatible`, so old checkpoints never continue on code that cannot handle them.
 
-`install(source, {name?})`, `update(name?)` and `remove(name)` delegate to installed
-npm in `<directory>/npm/`. The default source can be an npm package/version
-or a local package directory. Git/URL/tarball sources should provide their package
-name, e.g. `install("git+https://example.com/team/plugin.git#v1", {name: "my-plugin"})`.
-The demo CLI accepts `plugins install <source> --name <package>` and `--plugin-dir`.
-CLI local paths resolve from the shell's working directory; PluginManager API
-local paths resolve from its configured directory. An explicit package name must
-match the source's package metadata, even if that name is already a helper dependency.
-Only successfully installed plugin names enter `plugins.json`'s `packages` array;
-other direct dependencies remain helpers. Existing config/manifest fields and npm
-lockfiles are preserved. `remove()` removes the package through npm, then removes
-its configuration entry; it does not delete custom files.
-Install saves exact versions; update obeys saved dependency constraints. Install an
-explicit newer version to move outside them. Await operations and use a single
-mutating process per directory. npm may run package lifecycle scripts, and a failed
-npm operation is not an atomic rollback of its filesystem changes.
+- Raise `version` when a change makes saved interrupts or state unsafe to continue.
+- Set `configurationId` from options that change behavior. The example `ToolApprovalPlugin` uses its sorted tool list.
+- Plugin state and interruptions carry their own `schemaVersion` and `version`. Give state a `migrate` function to read data saved by an older version.
 
-Loading executes trusted code. Module evaluation side effects are not rolled back.
-Node caches modules, so restart the host after changing/updating a module on disk.
-Runtime attach/detach still works with loaded plugin objects. This is verified for
-Node/npm hosts; Bun-compiled binaries and Node SEA require separate packaging tests.
+## Next
 
-The earlier flat layout (`package.json` with `tessar.plugins` at the manager
-root) is replaced. For an existing environment, put the chosen package names in
-`plugins.json` and reinstall those packages through the manager into `npm/`.
-Existing files are not moved or deleted automatically.
+| Goal | Start here |
+| --- | --- |
+| Write the plugin itself | [Plugins and hooks](/docs/plugins/plugins-and-hooks) |
+| See a published plugin | [Logger](/docs/plugins/logger) |
+| Copy a working plugin | [Example plugins](/docs/plugins/examples) |
 
-## Durable Session and plugin state
-
-Session creation is asynchronous. Hooks receive `context.session.id` and the
-same ID on event envelopes. `session.created` is dispatched after the initial
-record commits; handle subscriptions observe subsequent operations. Restoring a
-Session does not create a new record or replay creation notifications.
-
-Thread/stream/turn plugin state is part of checkpoints. Small independent state
-for an Agent or Session uses `context.state.owned({ type, id })` and explicit CAS;
-an Agent owner ID does not imply an Agent table. Scheduler/job data requiring
-indexed queries or atomic claims belongs to plugin-owned storage. Plugins cannot
-add arbitrary SQL tables through the portable state API.
-
-Permanent deletion uses the existing `thread.beforeDelete` decision hook with
-`event.payload.permanent === true`, then `thread.deleted` after success.
+Every `PluginManager` method and option is in the [Plugin reference](/docs/reference/plugin#pluginmanager).

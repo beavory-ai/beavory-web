@@ -62,7 +62,7 @@ Thread messages as [`Message`](/docs/reference/messages) instances. `HistoryOpti
 snapshot(): Promise<Checkpoint & { activeStreamId: string | null; currentCheckpointId: string; usage: UsageSummary }>
 ```
 
-The current checkpoint, the active execution's Stream ID (or `null`) and total model usage for the Thread.
+The current checkpoint, the active execution's Stream ID (or `null`) and total model usage for the Thread. `activeStreamId` stays set while an execution is running, suspended or left unfinished by a crash; pass it to [`session.recover()`](/docs/reference/session#recover).
 
 ### getCheckpoint()
 

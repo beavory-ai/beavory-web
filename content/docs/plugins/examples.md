@@ -1,74 +1,74 @@
 ---
 title: Example plugins
-description: Copy-ready application plugins for environment context, tool approval and blocking writes.
-readme: examples/plugins/README.md
+description: Copy-ready application plugins that add environment context, ask a person before sensitive tools run, and block one tool.
 ---
 
-Reference implementations for developers reading the repository. Copy a plugin
-into your application and adapt its policy. Each file implements one application
-concern using public Tessar APIs.
+The repository ships three small plugins in [`examples/plugins/`](https://github.com/tessar-ai/tessar/blob/main/examples/plugins/). They are not published packages: copy the file you need into your application and change its policy. Each one uses only public `@tessar/core` APIs and shows one pattern from [Plugins and hooks](/docs/plugins/plugins-and-hooks).
 
-| Plugin | Application use |
-| --- | --- |
-| [EnvironmentContextPlugin](https://github.com/tessar-ai/tessar/blob/main/examples/plugins/environment-context.ts) | Give the model current time, time zone and host system information. |
-| [ToolApprovalPlugin](https://github.com/tessar-ai/tessar/blob/main/examples/plugins/tool-approval.ts) | Require a human decision before sending email, deleting data or running another sensitive tool. |
+| Plugin | What it does | Pattern |
+| --- | --- | --- |
+| [`EnvironmentContextPlugin`](https://github.com/tessar-ai/tessar/blob/main/examples/plugins/environment-context.ts) | Tells the model the current time, time zone, operating system and working directory. | `context.prepare` transformation |
+| [`ToolApprovalPlugin`](https://github.com/tessar-ai/tessar/blob/main/examples/plugins/tool-approval.ts) | Pauses before the tools you name until a person approves. | `tool.before` decision with an interruption |
+| [`BlockWritePlugin`](https://github.com/tessar-ai/tessar/blob/main/examples/plugins/block-write.ts) | Denies every call to a tool named `write`. | `tool.before` decision |
 
-The original [block-write.ts](https://github.com/tessar-ai/tessar/blob/main/examples/plugins/block-write.ts) remains a minimal fixed-denial policy.
+## Quickstart
 
-## Register the instances
-
-For your existing Agent:
+Copy the files into your project, then pass instances to the Controller of your existing Agent:
 
 ```ts
+import { Controller } from "@tessar/core";
+import { EnvironmentContextPlugin } from "./environment-context.js";
+import { ToolApprovalPlugin } from "./tool-approval.js";
+
 const controller = new Controller({
-  id: "application",
+  id: "my-app",
   agent,
   plugins: [
     new EnvironmentContextPlugin(),
     new ToolApprovalPlugin(["send_email", "delete_document"]),
   ],
 });
+await controller.initialize();
 ```
 
-Choose the plugins your application needs. Controller initialization and disposal
-follow the [normal lifecycle](/docs/plugins/plugins-and-hooks).
+Pick only the plugins your application needs.
 
-## Environment context
+## Give the model the current time and environment
 
-The plugin adds an instruction section with the current UTC time, the host's
-configured time zone, operating system/kernel release, CPU architecture, Node.js
-version and working directory. Values are read on each `context.prepare`, keeping
-the time fresh while preserving existing instructions and message history.
+`EnvironmentContextPlugin` adds an `<environment-context>` instruction section on every model request, so the time stays current through a long conversation. It does not touch message history.
 
-The information describes the process hosting Tessar. On a server, these are the
-server's environment and directory, rather than the browser user's device. The
-plugin uses Node.js APIs and does not collect environment variables or credentials.
+- The values describe the process running Tessar. On a server, that is the server's clock, operating system and directory, not the user's device.
+- It reads no environment variables or credentials.
+- Change `ENVIRONMENT_ORDER` to move the section relative to other instruction sections.
 
-## Human approval
+## Ask a person before sensitive tools run
 
-The plugin intercepts only the configured tool names. It stores a pending
-interruption containing the tool name and arguments before the tool effect runs.
-Your UI displays that payload and collects the human's decision. It does not ask
-the model to approve its own action.
-
-Pass the real user's decision to the existing continuation API:
+`ToolApprovalPlugin` takes the tool names to guard. When the model calls one, the run suspends with `{ toolName, arguments }` as the payload, before the tool does anything. Show the payload in your UI and pass the person's answer back:
 
 ```ts
-const continuation = agent.resume({
-  threadId,
-  interruptId,
-  value: { approved: approvedByUser },
-});
+await session.resume({ interruptId, value: { approved: approvedByUser } });
 ```
 
-Consume the returned Stream through your application's existing flow. With a
-Session, use `session.resume({ interruptId, value: { approved: approvedByUser } })`.
-Invalid responses leave the interruption pending. Approval permits the tool;
-rejection returns a denial result to the model. Plugin IDs, interruption versions
-and the configured tool set must remain compatible when restoring pending work.
-Persistence across restarts uses the Controller's configured backend. The response
-schema uses `zod`.
+Without a Session, use `agent.resume({ threadId, interruptId, value: { approved } })` and read the returned stream.
 
-For external side effects, also define the tool's
-[recovery/reconciliation contract](/docs/tools).
+- Approval lets the tool run. Rejection sends the model a denial as the tool result, and the run continues.
+- An answer that is not `{ approved: boolean }` is rejected, and the interrupt stays pending.
+- The plugin sets `configurationId` from its tool list. If you restart with a different list, interrupts saved under the old list fail to resume with `ResumeIncompatible`.
+- Pending approvals survive a restart only with a persistent [storage backend](/docs/integrations/storage).
+- If an approved tool has an external effect, give it a recovery path too; see [Tools](/docs/tools).
 
+The approval is collected from a person. The plugin never asks the model to approve its own action.
+
+## Block one tool
+
+`BlockWritePlugin` is the smallest useful policy: it denies calls to the tool named `write` with a fixed reason. It also has a default export, so it can be loaded from a plugin directory; see [Package and load plugins](/docs/plugins/authoring).
+
+## Next
+
+| Goal | Start here |
+| --- | --- |
+| Understand the hooks these plugins use | [Plugins and hooks](/docs/plugins/plugins-and-hooks) |
+| Approve tools inside Code Mode scripts | [Code Mode](/docs/plugins/code-mode#require-approval-for-some-calls) |
+| Load plugins from a folder | [Package and load plugins](/docs/plugins/authoring) |
+
+The full plugin API is in the [Plugin reference](/docs/reference/plugin).
