@@ -2,6 +2,7 @@ import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layo
 import mdxComponents from "fumadocs-ui/mdx";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { pageMetadata } from "@/lib/metadata";
 import { source } from "@/lib/source";
 
 export const dynamicParams = false;
@@ -14,7 +15,8 @@ export async function generateMetadata({ params }: PageProps<"/docs/[[...slug]]"
   const page = source.getPage((await params).slug);
   if (!page) notFound();
 
-  return { title: page.data.title, description: page.data.description };
+  const section = page.url.startsWith("/docs/reference/") ? "API Reference" : "Docs";
+  return pageMetadata(page.url, `${page.data.title} | Tessar ${section}`, page.data.description);
 }
 
 export default function Page({ params }: PageProps<"/docs/[[...slug]]">) {

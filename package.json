@@ -4,12 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/export-segments.mjs",
     "start": "next start",
     "lint": "eslint",
     "sync-docs": "node scripts/sync-docs.mjs",
-    "cf:preview": "next build && wrangler dev",
-    "cf:deploy": "next build && wrangler deploy",
+    "cf:preview": "pnpm run build && wrangler dev",
+    "cf:deploy": "pnpm run build && wrangler deploy",
     "test": "node --test \"scripts/*.test.mjs\""
   },
   "dependencies": {
