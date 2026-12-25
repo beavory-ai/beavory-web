@@ -1,0 +1,16 @@
+.graph-run svg { display: block; margin-inline: auto; height: auto; }
+@media (min-width: 48rem) { .graph-run svg { max-width: 100%; } }
+
+/* Only the text of a label fades: its box hides the arrow behind it. */
+.graph-run-steps .node, .graph-run-steps .edge, .graph-run-steps .edge-label text { opacity: .4; transition: opacity .2s; }
+.graph-run-steps [data-state], .graph-run-steps .edge-label[data-state] text { opacity: 1; }
+.graph-run-steps .node > * { transition: fill .2s, stroke .2s; }
+
+.graph-run-steps .node[data-state="active"] rect { fill: var(--color-fd-primary); stroke: var(--color-fd-primary); }
+.graph-run-steps .node[data-state="active"] text { fill: var(--color-fd-primary-foreground); }
+.graph-run-steps .node[data-state="done"] rect { stroke: var(--color-fd-primary); stroke-width: 1.5; }
+.graph-run-steps .node:is([data-state="paused"], [data-state="waiting"]) rect { stroke: var(--color-fd-warning); stroke-width: 2; stroke-dasharray: 5 3; }
+.graph-run-steps .edge[data-state] { stroke: var(--color-fd-primary); }
+.graph-run-steps .edge[data-state="active"] { stroke-width: 2; }
+
+@media (prefers-reduced-motion: reduce) { .graph-run-steps * { transition: none; } }
