@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { highlight, parseChart } from "../lib/graph-run.mjs";
+import { highlight, parseChart, trimHeight } from "../lib/graph-run.mjs";
 
 const chart = `%% Two branches of different lengths.
 %% run Example
@@ -38,4 +38,10 @@ test("only the chosen branch is highlighted", () => {
   assert.equal(highlight([step("price"), step("ship")], 1, branch).arrows["price>review"], undefined);
   const large = highlight([step("price"), step("review"), step("ship")], 2, branch).arrows;
   assert.deepEqual(large, { "start>price": "done", "price>review": "done", "review>ship": "active" });
+});
+
+test("cuts the empty space below the lowest box or arrow", () => {
+  const svg = (points) => `<svg viewBox="0 0 90 80" width="90" height="80"><polyline class="edge" points="${points}" /><rect x="12" y="12" width="60" height="30" /></svg>`;
+  assert.match(trimHeight(svg("0,20 5,20"), 12), /viewBox="0 0 90 54" width="90" height="54"/);
+  assert.match(trimHeight(svg("0,20 5,60"), 12), /viewBox="0 0 90 72" width="90" height="72"/);
 });

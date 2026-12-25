@@ -73,10 +73,10 @@
 /docs/graph/execution /docs/graph#how-a-run-executes 301
 /docs/graph/context-and-input /docs/graph#input-and-run-context 301
 /docs/graph/types /docs/graph#types-from-the-graph 301
-/docs/graph/sequential /docs/graph/state-and-nodes#sequential-steps 301
-/docs/graph/conditional /docs/graph/state-and-nodes#conditional-routes 301
-/docs/graph/loops /docs/graph/state-and-nodes#loops 301
-/docs/graph/parallel /docs/graph/state-and-nodes#parallel-steps 301
+/docs/graph/sequential /docs/graph/state-and-nodes#chain 301
+/docs/graph/conditional /docs/graph/state-and-nodes#routing 301
+/docs/graph/loops /docs/graph/state-and-nodes#loop 301
+/docs/graph/parallel /docs/graph/state-and-nodes#parallel 301
 /docs/graph/agents /docs/graph/state-and-nodes#agents-in-a-graph 301
 /docs/graph/patterns /docs/graph/state-and-nodes#choose-a-pattern 301
 /docs/rag/testing /docs/rag#test-rag 301

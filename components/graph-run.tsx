@@ -9,6 +9,8 @@ export interface Run { name: string; frames: Frame[] }
 
 const BUTTON = "rounded-md border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-fd-accent disabled:pointer-events-none disabled:opacity-40";
 
+const LIST = new Intl.ListFormat("en-GB", { type: "conjunction" });
+
 function titleOf(frames: Frame[], index: number): string {
   const { kind, nodes } = frames[index];
   if (kind === "end") return "The run ends";
@@ -16,7 +18,7 @@ function titleOf(frames: Frame[], index: number): string {
   const step = frames.slice(0, index).filter((frame) => frame.kind === "step" || frame.kind === "answer").length;
   if (kind === "pause") return `Step ${step}: ${nodes.join(", ")} waits for an answer`;
   if (kind === "answer") return `Step ${step}: the answer continues ${nodes.join(", ")}`;
-  return `Step ${step}: ${nodes.join(" and ")} ${nodes.length > 1 ? "run together" : "runs"}`;
+  return `Step ${step}: ${LIST.format(nodes)} ${nodes.length > 1 ? "run together" : "runs"}`;
 }
 
 /** Walks through example runs of a graph: what runs in each step, which arrows it follows and the state after it. */
