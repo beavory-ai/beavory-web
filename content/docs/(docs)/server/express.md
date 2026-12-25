@@ -126,4 +126,4 @@ The adapter never listens, closes your listener or changes `process.exitCode`. A
 | Use Fastify or Hono instead | [Fastify](/docs/server/fastify), [Hono](/docs/server/hono) |
 | Compare hosts | [Choose a host](/docs/server#choose-a-host) |
 
-See [Framework adapters](/docs/reference/server#framework-adapters) in the Server API reference.
+See [Framework adapters](/docs/reference/server#beavoryserver) in the Server API reference.

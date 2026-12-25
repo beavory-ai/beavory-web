@@ -131,4 +131,4 @@ A shut-down adapter cannot be initialized again, and an `init()` that failed lea
 | Connect a framework without an adapter | [Custom adapter](/docs/server/custom-adapter) |
 | Compare hosts | [Choose a host](/docs/server#choose-a-host) |
 
-See [Framework adapters](/docs/reference/server#framework-adapters) in the Server API reference.
+See [Framework adapters](/docs/reference/server#beavoryserver) in the Server API reference.

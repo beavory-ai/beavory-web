@@ -1,4 +1,5 @@
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/notebook/page";
+import { findNeighbour } from "fumadocs-core/page-tree";
 import mdxComponents from "fumadocs-ui/mdx";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -42,7 +43,7 @@ async function DocContent({ params }: Pick<PageProps<"/docs/[[...slug]]">, "para
   const MDX = page.data.body;
 
   return (
-    <DocsPage toc={page.data.toc}>
+    <DocsPage toc={page.data.toc} footer={{ items: findNeighbour(source.getPageTree(), page.url) }}>
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody>

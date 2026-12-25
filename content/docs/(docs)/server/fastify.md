@@ -160,4 +160,4 @@ If `init()` fails, for example because a Controller failed to initialize, it rej
 | Call the routes from an app | [Client](/docs/client) |
 | Compare hosts | [Choose a host](/docs/server#choose-a-host) |
 
-See [Framework adapters](/docs/reference/server#framework-adapters) in the Server API reference.
+See [Framework adapters](/docs/reference/server#beavoryserver) in the Server API reference.
