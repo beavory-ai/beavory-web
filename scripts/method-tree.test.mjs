@@ -19,6 +19,11 @@ test("groups by class when a page documents several, and keeps the anchors of re
   assert.equal(nodes[1].children[0].url, "/c#info-1");
 });
 
+test("lists constructors without a dot", () => {
+  const toc = [h(2, "OpenAIChat"), h(3, "new OpenAIChat()"), h(3, "models()"), h(2, "new OpenAIPlugin()")];
+  assert.deepEqual(names(methodNodes(toc, "/o")), ["new OpenAIPlugin()", ["OpenAIChat", ["new OpenAIChat()", ".models()"]]]);
+});
+
 test("leaves pages without methods and separators unchanged", () => {
   const nodes = [{ type: "separator", name: "Core" }, { type: "page", name: "Errors", url: "/e" }];
   assert.deepEqual(withMethods(nodes, () => [h(2, "Sources")]), nodes);

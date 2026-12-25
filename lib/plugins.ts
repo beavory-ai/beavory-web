@@ -14,11 +14,25 @@ export const PLUGINS = [
     icon: "M4 4h2v2H4v2H2v1h2v2h2v2H4v-2H2V9H0V7h2V6h2zM10 4h2v2h2v1h2v2h-2v2h-2v2h-2v-2h2V9h2V8h-2V6h-2zM7 2h2v12H7z",
   },
   {
+    id: "sandbox", title: "Sandbox", plugin: "LocalSandbox, DockerSandbox",
+    version: "0.1.0", category: "Tools",
+    description: "Run the commands of Workspace and Code Mode in an isolated process or a Docker container.",
+    guide: "/docs/plugins/sandbox",
+    icon: "M1 2h14v12H1zM3 4v8h10V4zM5 6h6v4H5z",
+  },
+  {
     id: "logger", title: "Logger", plugin: "LoggerPlugin",
     version: "0.1.2", category: "Observability",
     description: "Record structured events in the console, in a file or through your own transport.",
     guide: "/docs/plugins/logger",
     icon: "M1 1h14v14H1zM3 3v10h10V3zM4 5h8v1H4zM4 8h8v1H4zM4 11h5v1H4z",
+  },
+  {
+    id: "opentelemetry", title: "OpenTelemetry", plugin: "OpenTelemetryPlugin",
+    version: "0.1.5", category: "Observability",
+    description: "Trace every turn, model call and tool, and send the traces to Langfuse, Laminar or any OTLP receiver.",
+    guide: "/docs/integrations/opentelemetry",
+    icon: "M1 2h9v3H1zM4 6h9v3H4zM7 10h8v3H7z",
   },
   {
     id: "libsql", title: "libSQL", plugin: "LibsqlStoragePlugin",

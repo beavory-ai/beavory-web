@@ -3,7 +3,7 @@ import type { Folder, Item, Node } from "fumadocs-core/page-tree";
 
 type Heading = { title: ReactNode; url: string; depth: number };
 
-const METHOD = /^[\w.]+\(\)$/;
+const METHOD = /^(new )?[\w.]+\(\)$/;
 const CLASS = /^[A-Z]\w*$/;
 const GENERIC = new Set(["Methods", "Constructor", "Testing"]);
 
@@ -26,7 +26,7 @@ export function methodNodes(toc: readonly Heading[], pageUrl: string): Node[] {
       const parents = path.map((parent) => parent.title);
       const group = parents.findLast((name) => CLASS.test(name) && !GENERIC.has(name));
       const member = group !== undefined || parents.some((name) => name === "Methods" || /^[a-z][\w.]*$/.test(name));
-      const item: Item = { type: "page", name: member ? `.${title}` : title, url: pageUrl + heading.url };
+      const item: Item = { type: "page", name: member && !title.startsWith("new ") ? `.${title}` : title, url: pageUrl + heading.url };
       if (group === undefined) flat.push(item);
       else {
         if (!groups.has(group)) groups.set(group, { type: "folder", name: group, children: [] });
