@@ -3,7 +3,7 @@ title: Example plugins
 description: Copy-ready application plugins that add environment context, ask a person before sensitive tools run, and block one tool, with how each one works and how to adapt it.
 ---
 
-The repository ships three small plugins in [`examples/plugins/`](https://github.com/beavory-ai/beavory/blob/main/examples/plugins/). They are not published packages: copy the file you need into your application and change its policy. Each one uses only public `@beavory/core` APIs and shows one pattern from [Plugins and hooks](/docs/plugins/plugins-and-hooks), so they are also a good starting point when you write your own.
+The repository ships three small plugins in [`examples/plugins/`](https://github.com/beavory-ai/beavory/blob/main/examples/plugins). They are not published packages: copy the file you need into your application and change its policy. Each one uses only public `@beavory/core` APIs and shows one pattern from [Plugins and hooks](/docs/plugins/plugins-and-hooks), so they are also a good starting point when you write your own.
 
 | Plugin | What it does | Pattern |
 | --- | --- | --- |
@@ -17,13 +17,13 @@ Copy the files into your project, then pass instances to the Controller of your 
 
 ```ts
 import { Agent, Controller } from "@beavory/core";
-import { defineTool } from "@beavory/core/tool";
+import { createTool } from "@beavory/core/tool";
 import { MockModel } from "@beavory/core/testing";
 import { z } from "zod";
 import { EnvironmentContextPlugin } from "./environment-context.js";
 import { ToolApprovalPlugin } from "./tool-approval.js";
 
-const sendEmail = defineTool({
+const sendEmail = createTool({
   name: "send_email",
   description: "Send an email.",
   inputSchema: z.object({ to: z.string(), body: z.string() }),
@@ -90,7 +90,7 @@ Working directory: C:\workspace\app
 
 Because `context.prepare` runs before each request and never writes to the stored history, the time stays current through a long conversation and old timestamps do not pile up in the Thread.
 
-- The values describe the process running Beavory. On a server, that is the server's clock, time zone, operating system and directory, not the user's device. For the user's time zone, pass it per request with `agent.generate(input, { context: { timeZone } })` and read `execution.context` in the hook, as in [Plugins and hooks](/docs/plugins/plugins-and-hooks/prompts-and-input#pass-request-data-to-hooks).
+- The values describe the process running Beavory. On a server, that is the server's clock, time zone, operating system and directory, not the user's device. For the user's time zone, pass it per request with `agent.generate(input, { context: { timeZone } })` and read `execution.context` in the hook, as in [Plugins and hooks](/docs/plugins/plugins-and-hooks/hooks#pass-request-data-to-hooks).
 - It reads no environment variables or credentials. Keep it that way if you add lines: everything in the section is sent to the model provider.
 - The section has `order` 1000 (`ENVIRONMENT_ORDER`), after the Agent's instructions. Change it to move the section relative to other sections. Since the text changes on every request, keep it after stable sections so providers can cache the start of the prompt.
 

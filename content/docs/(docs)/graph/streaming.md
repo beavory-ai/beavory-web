@@ -1,5 +1,5 @@
 ---
-title: Stream progress
+title: Streaming
 description: "Follow a run step by step, and send typed progress from a node."
 ---
 

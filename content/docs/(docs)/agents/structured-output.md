@@ -43,8 +43,8 @@ Run it with `node --env-file=.env triage.ts` in a project set up as in [Installa
 | You need | Use |
 | --- | --- |
 | Data your code reads: fields, a list, a label, a score | `outputSchema` on the call |
-| A reply a person reads | No schema: the answer's text ([Read the output](/docs/agents/messages#read-the-output)) |
-| A check on what one tool returns | The tool's own `outputSchema` ([Tools](/docs/agents/tools/input-and-results#check-results-with-an-output-schema)) |
+| A reply a person reads | No schema: the answer's text ([Read the output](/docs/agents#read-the-output)) |
+| A check on what one tool returns | The tool's own `outputSchema` ([Tools](/docs/agents/tools#check-results-with-an-output-schema)) |
 | A typed decision with probabilities, without an Agent loop | [TypeSafe](/docs/typesafe) |
 
 ## Ask for it per call
@@ -124,9 +124,9 @@ Details are in [OpenAI: structured output](https://github.com/beavory-ai/beavory
 A suspended or interrupted execution continues with the schema it started with, and Beavory cannot store a Zod schema. Pass the same `outputSchema` again on `{ resume }` and `{ recover }` (or none, when it started without one). Here a tool waits for approval ([Ask the user before continuing](/docs/agents/suspend-and-resume#ask-from-a-tool)) before the Agent reports what it did:
 
 ```ts
-import { defineTool } from "@beavory/core/tool";
+import { createTool } from "@beavory/core/tool";
 
-const refundOrder = defineTool({
+const refundOrder = createTool({
   name: "refund_order",
   description: "Refund an order after a person approves.",
   inputSchema: z.object({ orderId: z.string() }),

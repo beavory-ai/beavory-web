@@ -39,11 +39,12 @@ export function methodNodes(toc: readonly Heading[], pageUrl: string): Node[] {
   return [...flat, ...groups.values()];
 }
 
-/** Turns each page with methods into a folder that lists them; every other node stays as it is. */
+/** Turns each page with methods into a folder that lists them, and shortens "Agents overview" to "Overview"; every other node stays as it is. */
 export function withMethods(nodes: readonly Node[], tocOf: (url: string) => readonly Heading[]): Node[] {
   return nodes.map((node) => {
     if (node.type === "folder") return { ...node, children: withMethods(node.children, tocOf) };
     if (node.type !== "page") return node;
+    if (textOf(node.name).endsWith(" overview")) return { ...node, name: "Overview" };
     const children = methodNodes(tocOf(node.url), node.url);
     return children.length ? { type: "folder", name: node.name, index: node, children } : node;
   });

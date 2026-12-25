@@ -13,8 +13,12 @@ const REFERENCE = "/docs/reference/";
 const tocs = new Map(source.getPages().map((page) => [page.url, page.data.toc]));
 const tree = source.getPageTree();
 
+const withSidebarNames = <T extends typeof tree>(root: T): T => ({
+  ...root,
+  children: withMethods(root.children, (url) => (url.startsWith(REFERENCE) ? tocs.get(url) ?? [] : [])),
+  // Fumadocs keeps the pages outside every root folder, here the Docs tab, in a tree of their own.
+  ...(root.fallback && { fallback: withSidebarNames(root.fallback) }),
+});
+
 /** The sidebar tree: Reference pages open to their methods. Use `source.getPageTree()` where only pages count. */
-export const sidebarTree = {
-  ...tree,
-  children: withMethods(tree.children, (url) => (url.startsWith(REFERENCE) ? tocs.get(url) ?? [] : [])),
-};
+export const sidebarTree = withSidebarNames(tree);

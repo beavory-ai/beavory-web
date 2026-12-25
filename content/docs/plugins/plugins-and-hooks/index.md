@@ -17,7 +17,7 @@ import {
   Agent, Controller, buildInstruction, context, tool, ToolDecision,
   type Plugin, type PluginContext,
 } from "@beavory/core";
-import { defineTool } from "@beavory/core/tool";
+import { createTool } from "@beavory/core/tool";
 import { MockModel } from "@beavory/core/testing";
 import { z } from "zod";
 
@@ -45,7 +45,7 @@ class SupportPolicyPlugin implements Plugin {
   }
 }
 
-const issueRefund = defineTool({
+const issueRefund = createTool({
   name: "issue_refund",
   description: "Refund an amount in dollars on an order.",
   inputSchema: z.object({ orderId: z.string(), amount: z.number() }),
@@ -166,10 +166,10 @@ Everything goes through the `beavory` argument of `setup()`:
 | Call | What it adds | Read more |
 | --- | --- | --- |
 | `beavory.tools.register(tool)` | A tool every execution can call, under `tool.name` | [Tools](/docs/agents/tools) |
-| `beavory.hook(event, handler)` | A hook. Returns a function that removes it. | Below |
+| `beavory.hook(event, handler)` | A hook. Returns a function that removes it. | [Hooks](/docs/plugins/plugins-and-hooks/hooks) |
 | `beavory.interruptions.register(definition)` | A question a decision hook can ask a person | [Ask a person before a tool runs](/docs/plugins/plugins-and-hooks/suspend-and-resume#ask-a-person-before-a-tool-runs) |
 | `beavory.state.define(definition)` | JSON state saved with the conversation's checkpoints | [Keep state between turns](/docs/plugins/plugins-and-hooks/state) |
-| `beavory.effects.register(definition)` | External work that runs at most once per key within a Thread, even across restarts | [Run external work once](/docs/plugins/plugins-and-hooks/effects#run-outside-work-once) |
+| `beavory.effects.register(definition)` | External work that runs at most once per key within a Thread, even across restarts | [Run external work once](/docs/plugins/plugins-and-hooks/state#effects) |
 | `beavory.models.register(provider)` | A model provider the Agent or a hook can select | [Model provider](/docs/reference/model-provider) |
 | `beavory.storage.register(backend)` | The Controller's storage backend. Only one per Controller. | [Storage](/docs/integrations/storage) |
 | `beavory.storage.records` | Independent JSON records on that backend, outside conversation history, typed by `defineRecord` definitions | [Plugin reference](/docs/reference/plugin#storagerecords) |
@@ -195,19 +195,32 @@ A tool registered by a plugin reaches the model under its `name`, next to the Ag
 | Count or limit per conversation | Plugin state | Rewinds and forks with the Thread |
 | Log or measure | Notifications | Cannot break the run |
 
+## Attach and test plugins
+
+Plugins can change while your application runs, and you can test one without an API key.
+
+### Add and remove plugins while running
+
+On an initialized Controller you can change plugins without rebuilding it:
+
+```ts
+await controller.plugins.detach("read-only");
+await controller.plugins.attach(readOnly);
+```
+
+`attach()` runs `setup()` and `detach()` runs the cleanups. New executions see the change; running ones keep the plugins they started with, and a detached plugin's cleanups wait for them. The plugin that registered the storage backend cannot be detached while the Controller is ready.
+
+### Test a plugin
+
+Pass a `MockModel` from `@beavory/core/testing` as your Agent's model, as the [quickstart](#quickstart) does. It runs without an API key, so you can assert what the model received (`model.calls`) and what the run returned. See [Reference: Testing](/docs/reference/testing).
+
 ## In this section
 
 | Page | What it covers |
 | --- | --- |
-| [How hooks work](/docs/plugins/plugins-and-hooks/hooks) | The kinds of hooks, every hook point, their order, and what happens when one fails. |
-| [Prompts and input](/docs/plugins/plugins-and-hooks/prompts-and-input) | Add instructions, hide tools and check input before the model sees it. |
-| [Tool calls](/docs/plugins/plugins-and-hooks/tool-calls) | Rewrite, block or replace a tool call. |
+| [Hooks](/docs/plugins/plugins-and-hooks/hooks) | Change prompts, block tool calls, control the loop and guard Sessions. |
 | [Suspend and resume](/docs/plugins/plugins-and-hooks/suspend-and-resume) | Ask a person before any tool runs, from a hook. |
-| [Control the loop](/docs/plugins/plugins-and-hooks/loop-control) | Run another turn, stop a run, retry a model call or choose the model. |
-| [Plugin state](/docs/plugins/plugins-and-hooks/state) | Let a plugin remember values that belong to a conversation, an answer, a Session or an Agent. |
-| [Effects](/docs/plugins/plugins-and-hooks/effects) | Run outside work, such as a charge or a deploy, only once. |
-| [Session gates](/docs/plugins/plugins-and-hooks/session-gates) | Allow or refuse switching, forking, renaming and deleting. |
-| [Attach and test plugins](/docs/plugins/plugins-and-hooks/manage) | Add or remove plugins on a running Controller, and test them without a model. |
+| [State and effects](/docs/plugins/plugins-and-hooks/state) | Let a plugin remember values, and run outside work only once. |
 
 ## Related
 

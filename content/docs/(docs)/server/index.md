@@ -11,11 +11,11 @@ This support Agent looks up orders. Put it in `src/agents/assistant.ts`:
 
 ```ts
 import { Agent } from "@beavory/core";
-import { defineTool } from "@beavory/core/tool";
+import { createTool } from "@beavory/core/tool";
 import { OpenAIChat } from "@beavory/openai";
 import { z } from "zod";
 
-const getOrder = defineTool({
+const getOrder = createTool({
   name: "get_order",
   description: "Look up an order by its number.",
   inputSchema: z.object({ orderId: z.string() }),
@@ -211,7 +211,7 @@ id: 3
 For both kinds:
 
 - **Disconnecting only stops viewing.** A client that closes the connection detaches from the stream. The run goes on and is recorded. To stop work, call the abort route: `POST .../streams/:streamId/abort` for an Agent run, `POST .../sessions/:sessionId/abort` for a Session, `POST /api/graphs/:graphId/runs/:runId/abort` for a graph run.
-- **There is no replay.** The `id` field counts events within one connection; the server does not resume from a `Last-Event-ID`. A client that reconnects to a Session's state stream gets the current snapshot, which is all it needs. A direct run or a graph stream cannot be reattached: read the run's result afterwards instead. [Client: reconnect a stream](/docs/client/reconnect#reconnect-a-stream) shows both.
+- **There is no replay.** The `id` field counts events within one connection; the server does not resume from a `Last-Event-ID`. A client that reconnects to a Session's state stream gets the current snapshot, which is all it needs. A direct run or a graph stream cannot be reattached: read the run's result afterwards instead. [Client: reconnect a stream](/docs/client/sessions#reconnect) shows both.
 - **There are no keep-alive messages.** A Session's stream is silent between turns. A proxy or load balancer with an idle timeout may close it; raise the timeout for these paths, or let the client reconnect.
 
 ## Errors

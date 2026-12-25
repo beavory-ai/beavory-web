@@ -28,3 +28,8 @@ test("leaves pages without methods and separators unchanged", () => {
   const nodes = [{ type: "separator", name: "Core" }, { type: "page", name: "Errors", url: "/e" }];
   assert.deepEqual(withMethods(nodes, () => [h(2, "Sources")]), nodes);
 });
+
+test("shortens the first page of a group to Overview", () => {
+  const nodes = [{ type: "folder", name: "Agents", children: [{ type: "page", name: { props: { children: "Agents overview" } }, url: "/a" }, { type: "page", name: "Tools", url: "/t" }] }];
+  assert.deepEqual(names(withMethods(nodes, () => [])), [["Agents", ["Overview", "Tools"]]]);
+});

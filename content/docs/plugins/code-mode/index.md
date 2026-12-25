@@ -7,7 +7,7 @@ Code Mode is for agents with many tools. Normally every tool's name, description
 
 `@beavory/code-mode` replaces all of that with one tool, `codemode`. Its description lists only your tool namespaces (groups such as `calendar` or `mail`). Inside a script, the model calls `codemode.search()` and `codemode.describe()` to find the tools it needs and read their TypeScript declarations, then writes a short JavaScript script that calls them, filters the results and returns only what it needs. The context stays small however many tools you add, several dependent calls cost one round trip, and large intermediate results never reach the model.
 
-Code Mode is a [plugin](/docs/plugins/plugins-and-hooks). Your tools stay ordinary Beavory tools made with `defineTool`, and they run in your process; only the model's script runs in a separate Node process.
+Code Mode is a [plugin](/docs/plugins/plugins-and-hooks). Your tools stay ordinary Beavory tools made with `createTool`, and they run in your process; only the model's script runs in a separate Node process.
 
 ## Quickstart
 
@@ -21,12 +21,12 @@ Save this as `code-mode.ts`. The scripted model writes the script a real model w
 
 ```ts
 import { Agent, Controller } from "@beavory/core";
-import { defineTool } from "@beavory/core/tool";
+import { createTool } from "@beavory/core/tool";
 import { MockModel } from "@beavory/core/testing";
 import { CodeModePlugin } from "@beavory/code-mode";
 import { z } from "zod";
 
-const listEvents = defineTool({
+const listEvents = createTool({
   name: "listEvents",
   description: "List calendar events on one day.",
   inputSchema: z.object({ date: z.string().describe("YYYY-MM-DD") }),
@@ -34,7 +34,7 @@ const listEvents = defineTool({
   execute: () => [{ title: "Standup", start: "09:00" }, { title: "Review", start: "15:00" }],
 });
 
-const sendEmail = defineTool({
+const sendEmail = createTool({
   name: "sendEmail",
   description: "Send an email to one address.",
   inputSchema: z.object({ to: z.string(), subject: z.string(), body: z.string() }),
@@ -117,10 +117,79 @@ Use Code Mode when an agent has many tools, dozens or more, or when its tasks ch
 | Finding a tool | The model already sees them all | The model searches and describes before its first call to a tool |
 | Several dependent calls | One model round trip per call | One script, one round trip |
 | What the model reads back | Every tool result in full | Only the value the script returns |
-| Per-call hooks (`tool.before`, `tool.end`) | Run for each tool | Run for `codemode` only; see [Hooks and inner calls](/docs/plugins/code-mode/hooks#hooks-and-inner-calls) |
+| Per-call hooks (`tool.before`, `tool.end`) | Run for each tool | Run for `codemode` only; see [Hooks and inner calls](#hooks-and-inner-calls) |
 | Extra moving parts | None | A Node process per script, optionally a [sandbox](/docs/plugins/sandbox) |
 
 You can mix both. Tools on the Agent stay directly callable; tools listed in Code Mode are callable only from scripts. A tool you want in both places goes in both.
+
+## Hooks and control
+
+Calls inside a script are not separate tool calls of the model, so they behave differently for your plugins.
+
+### Hooks and inner calls
+
+From Beavory's point of view, a script is one tool call: `codemode`. Hooks follow that:
+
+- `tool.prepare`, `tool.before`, `tool.start`, `tool.result` and `tool.end` run for the `codemode` call, not for the tools the script calls. A `tool.before` policy that blocks `sendEmail`, like the ones in [Example plugins](/docs/plugins/examples), does not stop a script from calling `mail.sendEmail`.
+- A `tool.before` hook can still read the script in `event.payload.arguments.code` and deny the whole `codemode` call.
+- Each inner call that runs is reported as progress of `codemode`, through `tool.progress` events (`toolExecutionId` is the `codemode` call's):
+
+```ts
+// payload.progress of each tool.progress event, for a script that called listEvents twice:
+// { tool: "calendar.listEvents", seq: 0, status: "started" }
+// { tool: "calendar.listEvents", seq: 0, status: "completed" }
+// { tool: "calendar.listEvents", seq: 1, status: "started" }
+// { tool: "calendar.listEvents", seq: 1, status: "completed" }
+```
+
+`seq` is the call's position in the script. `status` is `failed` when the tool throws or its result is rejected. When an inner tool that declares a `progressSchema` reports its own progress with `context.progress(value)`, it arrives as `{ tool, seq, progress: value }`. Show these in your UI to tell the user which tool the script is running. A call answered from a stored result after an approval does not run and emits nothing.
+
+Lines the script writes to `console` arrive the same way as `{ logs }`, while the script runs. They are gathered and sent once they reach 8 KiB as JSON or after 100 ms, and always before the next call's status, so the order is kept. Reporting stops at the first line that would take the reported lines past 1,000,000 characters as JSON, so a script that logs a lot cannot flood a slow stream consumer; the result's `logs` is trimmed separately, as described above. A script that runs again after an approval reports only the lines written after the call it paused at.
+
+`@beavory/code-mode` declares `codemode` in core's `ToolMap`, so with a typed Agent these progress values, the `{ result, logs }` or `{ error, logs }` output and the paused run's `CodeModePending` payload are typed without a cast:
+
+```ts
+import { tool } from "@beavory/core";
+
+for await (const event of agent.stream("What is on my calendar today?")) {
+  if (event.type !== tool.progress || event.payload.toolName !== "codemode") continue;
+  const progress = event.payload.progress;
+  if ("logs" in progress) for (const line of progress.logs) console.log("script:", line);
+  else if ("status" in progress) console.log(progress.tool, progress.status);
+}
+```
+
+An inner tool that declares a `contextSchema` reads `context.context` as it would when the Agent calls it: Code Mode parses the execution context with that schema at each call. Inner tools are not registered on the Controller, so admission does not check their `contextSchema` before the model runs. A context the schema rejects fails that call with `InvalidData`, which the script can catch.
+
+So control inner calls in Code Mode's own options: a tool that needs a person's approval inside scripts goes in `requireApproval`, and a tool a script must never call does not go in `tools` at all.
+
+### Choosing how to control inner calls
+
+| You need | Use |
+| --- | --- |
+| A person approves some calls a script makes | `requireApproval` with `CodeModePlugin` |
+| A tool asks the person for its own input | A tool with `context.suspend()` and `responseSchema`, listed in `tools`, with `CodeModePlugin` |
+| A script must never call a tool | Leave it out of `tools` |
+| Block or inspect the whole script | A `tool.before` hook on `codemode`, reading `arguments.code` |
+| Show which tool a script is running | `tool.progress` events with `{ tool, seq, status }` |
+| Show a script's console output as it runs | `tool.progress` events with `{ logs }` |
+| Approval without a Controller plugin | Not possible; use `CodeModePlugin` |
+
+## Use without the plugin
+
+You don't need a Controller for Code Mode. Create the tool and give it to your Agent.
+
+`createRunCode()` builds the same `codemode` tool for an Agent without a Controller plugin. It takes the same options:
+
+```ts
+import { Agent } from "@beavory/core";
+import { createRunCode } from "@beavory/code-mode";
+
+const runCode = createRunCode({ tools: { calendar: [listEvents, createEvent] } });
+const agent = new Agent({ id: "assistant", model, tools: { codemode: runCode } });
+```
+
+It cannot pause: calls are never stored, so there is nothing to replay. `requireApproval` throws `InvalidConfiguration`, and a call to a tool that suspends rejects inside the script. A `sandbox` passed here is started on the first run instead of at initialization. `createRunCode()` returns a plain `Tool`, so an Agent without a `contextSchema` takes it; registered as `codemode`, its events and state still get the `ToolMap` types above.
 
 ## In this section
 
@@ -129,8 +198,6 @@ You can mix both. Tools on the Agent stay directly callable; tools listed in Cod
 | [Tools and search](/docs/plugins/code-mode/tools) | Group tools into namespaces, and help the model find the right one. |
 | [Scripts](/docs/plugins/code-mode/scripts) | What a script can do, what comes back, and where it runs. |
 | [Suspend and resume](/docs/plugins/code-mode/suspend-and-resume) | Require approval for some of the calls a script makes, then continue the script. |
-| [Hooks and control](/docs/plugins/code-mode/hooks) | Which hooks run for the calls inside a script, and how to control them. |
-| [Use without the plugin](/docs/plugins/code-mode/without-plugin) | Add the `codemode` tool to one Agent yourself. |
 
 ## Related
 

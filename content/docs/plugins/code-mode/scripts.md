@@ -17,7 +17,7 @@ return late.map(event => event.title);
 // → { result: ["Review"], logs: ["found 2"] }
 ```
 
-- **Globals.** The only extra globals are your namespaces, `codemode` and a `console` whose output is captured into `logs` and reported as [progress](/docs/plugins/code-mode/hooks#hooks-and-inner-calls) as the script writes it. There is no `require`, `import`, `fetch`, `process` or `setTimeout`, and no file access. `eval` and `new Function` throw.
+- **Globals.** The only extra globals are your namespaces, `codemode` and a `console` whose output is captured into `logs` and reported as [progress](/docs/plugins/code-mode#hooks-and-inner-calls) as the script writes it. There is no `require`, `import`, `fetch`, `process` or `setTimeout`, and no file access. `eval` and `new Function` throw.
 - **Input.** A call without an argument, such as `crm.listCustomers()`, sends `{}`. The input must be JSON.
 - **Results.** A tool that returns an object or array gives the script that value. A tool that returns text gives a string. A tool whose result holds other content, such as an image, rejects with `UnsupportedToolResult`.
 - **Order.** Inner calls run one at a time, in the order the script makes them, even under `Promise.all`. Writing `Promise.all` is fine; it does not make the calls parallel.

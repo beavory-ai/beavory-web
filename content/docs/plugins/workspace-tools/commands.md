@@ -56,7 +56,7 @@ for await (const event of agent.stream("Run the tests and fix what fails")) {
 }
 ```
 
-`event.payload.progress` is typed as `{ stream: "stdout" | "stderr"; text: string }` without a cast: see [Types](/docs/plugins/workspace-tools/configure#types).
+`event.payload.progress` is typed as `{ stream: "stdout" | "stderr"; text: string }` without a cast: see [Types](/docs/plugins/workspace-tools#types).
 
 ## Run background commands
 

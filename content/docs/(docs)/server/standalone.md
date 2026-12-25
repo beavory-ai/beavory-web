@@ -143,7 +143,7 @@ export default new Beavory({
 
 - **`trustProxy`** makes Fastify read `X-Forwarded-Proto`, `X-Forwarded-Host` and `X-Forwarded-For`. The URL that `server.auth` providers and your hooks see then carries the client's protocol and host, and `request.ip` the client's address. Set it only when a proxy you control is in front, because clients can send those headers too.
 - **Buffering.** A proxy that buffers responses holds SSE events back until the buffer fills, so the client sees nothing for a while and then everything at once. Turn buffering off for the Beavory paths. nginx honors the `X-Accel-Buffering: no` header set above; other proxies have their own setting.
-- **Idle timeouts.** A Session's state stream is silent between turns, and Beavory sends no keep-alive messages. Raise the proxy's read timeout for `/api/` paths, or let clients [reconnect](/docs/client/reconnect#reconnect-a-stream).
+- **Idle timeouts.** A Session's state stream is silent between turns, and Beavory sends no keep-alive messages. Raise the proxy's read timeout for `/api/` paths, or let clients [reconnect](/docs/client/sessions#reconnect).
 
 To serve TLS from Node instead, pass `https: { key, cert }` in `fastifyOptions`.
 

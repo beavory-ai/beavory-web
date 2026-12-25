@@ -13,11 +13,11 @@ This agent cancels an order only after a person agrees. The question and the ans
 // cancel.ts
 import { createInterface } from "node:readline/promises";
 import { Agent } from "@beavory/core";
-import { defineTool } from "@beavory/core/tool";
+import { createTool } from "@beavory/core/tool";
 import { OpenAIChat } from "@beavory/openai";
 import { z } from "zod";
 
-const cancelOrder = defineTool({
+const cancelOrder = createTool({
   name: "cancel_order",
   description: "Cancel an order after the customer confirms.",
   inputSchema: z.object({ orderId: z.string() }),
@@ -73,10 +73,10 @@ Your application answers both in the same way.
 
 ## Ask from a tool
 
-A tool can pause the execution and wait for an answer, for example to get approval before it changes something. Return `context.suspend(payload)` from `execute`; when the answer arrives, `resume` runs instead of `execute`. `payloadSchema` checks the payload and `responseSchema` checks the answer. A tool must declare `responseSchema` to suspend: without it, `context.suspend` does not exist, a suspension returned anyway fails the call with `InvalidConfiguration`, and a tool with `resume` makes `defineTool` throw `InvalidConfiguration`. `context.suspend` takes the `payloadSchema` input. Without `payloadSchema`, call `context.suspend()` with no argument: the interrupt payload is `null`, and passing a payload is a type error and fails the tool with `InvalidData`:
+A tool can pause the execution and wait for an answer, for example to get approval before it changes something. Return `context.suspend(payload)` from `execute`; when the answer arrives, `resume` runs instead of `execute`. `payloadSchema` checks the payload and `responseSchema` checks the answer. A tool must declare `responseSchema` to suspend: without it, `context.suspend` does not exist, a suspension returned anyway fails the call with `InvalidConfiguration`, and a tool with `resume` makes `createTool` throw `InvalidConfiguration`. `context.suspend` takes the `payloadSchema` input. Without `payloadSchema`, call `context.suspend()` with no argument: the interrupt payload is `null`, and passing a payload is a type error and fails the tool with `InvalidData`:
 
 ```ts
-const cancelOrder = defineTool({
+const cancelOrder = createTool({
   name: "cancel_order",
   description: "Cancel an order after the customer confirms.",
   inputSchema: z.object({ orderId: z.string() }),
@@ -156,5 +156,5 @@ A timeout or a closed request does not cancel it: the `signal` of the first call
 | The Agent runs | The question is kept | Answer it with |
 | --- | --- | --- |
 | Alone, as on this page | In memory, until the process stops | `agent.generate({ resume })` or `agent.stream({ resume })` |
-| In a [Controller](/docs/controller) with [storage](/docs/controller/storage) | In the database, also across restarts | The same, or `session.resume()` in a [Session](/docs/sessions/suspend-and-resume) |
-| Behind the [server](/docs/server) | As in its Controller | `resume()` of the [client](/docs/client/suspend-and-resume) |
+| In a [Controller](/docs/controller) with [storage](/docs/storage#choose-storage) | In the database, also across restarts | The same, or `session.resume()` in a [Session](/docs/sessions/suspend-and-resume) |
+| Behind the [server](/docs/server) | As in its Controller | `resume()` of the [client](/docs/client/sessions#suspend-and-resume) |

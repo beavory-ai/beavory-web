@@ -13,13 +13,13 @@ Wrap the search in a tool. The model decides when to search and what to search f
 
 ```ts
 import { Agent } from "@beavory/core";
-import { defineTool } from "@beavory/core/tool";
+import { createTool } from "@beavory/core/tool";
 import { OpenAIChat } from "@beavory/openai";
 import { z } from "zod";
 
 const PASSAGES_PER_SEARCH = 5;
 
-const searchHandbook = defineTool({
+const searchHandbook = createTool({
   name: "search_handbook",
   description: "Search the team handbook. Returns the most relevant passages with their source.",
   inputSchema: z.object({ query: z.string().describe("What to look for, in your own words") }),
