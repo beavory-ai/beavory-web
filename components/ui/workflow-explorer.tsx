@@ -1,10 +1,21 @@
 "use client";
 
 import { Handle, Position, ReactFlow, type Node, type NodeProps } from "@xyflow/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { WORKFLOWS, type Workflow } from "@/lib/workflows";
 import "@xyflow/react/base.css";
 import "./workflows.css";
+
+// Each step stays long enough to read its sentence.
+const STEP_MS = 1800;
+const READ_MS_PER_CHARACTER = 28;
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
+function onMotionChange(notify: () => void) {
+  const query = matchMedia(REDUCED_MOTION);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+}
 
 const ACTOR = {
   event: "Your system", system: "Your system", result: "Your system",
@@ -91,12 +102,27 @@ function Diagram({ job, index }: { job: Workflow; index: number }) {
   );
 }
 
-function Job({ job }: { job: Workflow }) {
+function Job({ job, running, paused, onPause, onEnd }: {
+  job: Workflow;
+  running: boolean;
+  paused: boolean;
+  onPause: () => void;
+  onEnd: () => void;
+}) {
   const [index, setIndex] = useState(0);
   const step = job.steps[index];
   const complete = index === job.steps.length - 1;
   const status = step.kind === "outage" || step.kind === "recovery" ? ACTOR[step.kind]
     : complete ? "Complete" : "In progress";
+
+  useEffect(() => {
+    if (!running) return;
+    const timer = setTimeout(() => {
+      setIndex(complete ? 0 : index + 1);
+      if (complete) onEnd();
+    }, STEP_MS + step.text.length * READ_MS_PER_CHARACTER);
+    return () => clearTimeout(timer);
+  });
 
   return (
     <div className="workflow-panel" data-step={step.kind}>
@@ -106,16 +132,15 @@ function Job({ job }: { job: Workflow }) {
       </div>
       <Diagram job={job} index={index} />
       <div className="workflow-controls">
-        <div className="workflow-status" aria-live="polite" aria-atomic="true">
+        <div className="workflow-status">
           <strong>Step {index + 1} of {job.steps.length} · {ACTOR[step.kind]}</strong>
           <p>{step.text}</p>
         </div>
-        <div className="workflow-buttons">
-          <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>Back</button>
-          <button type="button" disabled={complete} onClick={() => setIndex(index + 1)}>
-            Next step <span aria-hidden>→</span>
-          </button>
-        </div>
+        <button type="button" className="workflow-pause" onClick={onPause} aria-label={paused ? "Play the example" : "Pause the example"}>
+          <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+            <path d={paused ? "M4 2l10 6-10 6z" : "M3 2h4v12H3z M9 2h4v12H9z"} />
+          </svg>
+        </button>
       </div>
     </div>
   );
@@ -123,18 +148,34 @@ function Job({ job }: { job: Workflow }) {
 
 export default function WorkflowExplorer() {
   const [selected, setSelected] = useState(0);
+  // Once the reader picks an industry, the example repeats it instead of moving on.
+  const [picked, setPicked] = useState(false);
+  const [choice, setChoice] = useState<boolean>();
+  const [visible, setVisible] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
+  const reducedMotion = useSyncExternalStore(onMotionChange, () => matchMedia(REDUCED_MOTION).matches, () => false);
+  const paused = choice ?? reducedMotion;
   const job = WORKFLOWS[selected];
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.4 });
+    observer.observe(panel.current!);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <section id="workflows" aria-labelledby="workflows-title">
       <div className="bv-inner">
         <div className="workflow-picker">
           <h2 id="workflows-title">Follow one job from start to finish.</h2>
-          <div role="tablist" aria-label="Industry">
+          <div role="tablist" aria-label="Industry" onFocus={() => setPicked(true)}>
             {WORKFLOWS.map(({ industry }, index) => (
               <button key={industry} id={`industry-${index}`} type="button" role="tab"
                 aria-selected={index === selected} aria-controls="job" tabIndex={index === selected ? 0 : -1}
-                onClick={() => setSelected(index)}
+                onClick={() => {
+                  setSelected(index);
+                  setPicked(true);
+                }}
                 onKeyDown={event => {
                   const count = WORKFLOWS.length;
                   const keys: Record<string, number> = {
@@ -150,8 +191,12 @@ export default function WorkflowExplorer() {
             ))}
           </div>
         </div>
-        <div role="tabpanel" id="job" aria-labelledby={`industry-${selected}`}>
-          <Job key={job.industry} job={job} />
+        <div role="tabpanel" id="job" ref={panel} aria-labelledby={`industry-${selected}`}>
+          <Job key={job.industry} job={job} running={visible && !paused} paused={paused}
+            onPause={() => setChoice(!paused)}
+            onEnd={() => {
+              if (!picked) setSelected((selected + 1) % WORKFLOWS.length);
+            }} />
         </div>
         <p className="workflow-note">Example workflow. You connect your own systems and set your own rules.</p>
         <div className="sr-only">

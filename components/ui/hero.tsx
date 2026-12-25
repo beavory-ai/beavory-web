@@ -3,36 +3,19 @@ import Link from "next/link";
 import CopyExample from "./copy-example";
 
 const EXAMPLE = `import { Agent } from "@beavory/core";
-import { createTool } from "@beavory/core/tool";
 import { OpenAIChat } from "@beavory/openai";
-import { z } from "zod";
 
-const getOrder = createTool({
-  name: "get_order",
-  description: "Look up an order by its number.",
-  inputSchema: z.object({ orderId: z.string() }),
-  execute: ({ orderId }) => ({ orderId, status: "shipped" }),
-});
-
-const support = new Agent({
+const agent = new Agent({
   id: "support",
   model: new OpenAIChat({
     apiKey: process.env.OPENAI_API_KEY!,
     model: process.env.OPENAI_MODEL!,
   }),
-  instructions: "Use get_order to check orders.",
-  tools: { get_order: getOrder },
+  instructions: "Answer customer questions in two sentences.",
 });
 
-const result = await support.generate("Where is order 42?");
-if (result.status !== "completed") {
-  throw new Error(result.error?.message ?? result.status);
-}
-for (const message of result.messages) {
-  for (const part of message.content) {
-    if (part.type === "text") console.log(part.text);
-  }
-}`;
+const result = await agent.generate("How do I return an order?");
+console.log(result.error ?? result.messages.at(-1)?.content);`;
 
 export default async function Hero() {
   const example = await highlight(EXAMPLE, {

@@ -95,17 +95,17 @@ Lead with the work a team needs done. Use the 1200 px container for five section
 | --- | --- |
 | Overview (`#overview`) | Pair “AI agents that finish the job.” with a static example refund record showing the action and actor at each step. Lead to “See what it can do” and “Explore the framework”. |
 | The work (`#work`) | Give Answer, Decide, Act, Coordinate and Produce a full row each. Explain each kind of work, give jobs from several teams and link the whole row to the relevant guide. |
-| Follow one job (`#workflows`) | Use four industry tabs and a compact, read-only React Flow diagram. Show the actor and step description beside Back and Next step. Fit the section comfortably below the navbar at 1440 × 900. |
+| Follow one job (`#workflows`) | Use four industry tabs and a compact, read-only React Flow diagram. The example plays by itself while it is on screen, then moves to the next industry. Picking a tab repeats that industry. Show the actor and step description beside a small Pause button, and start paused when the visitor prefers reduced motion. Fit the section comfortably below the navbar at 1440 × 900. |
 | Why Beavory (`#why`) | Pair the reliability heading with four questions, answers and guide links. Follow with a quiet strip about hosting, storage, model choice and the license. Explain where text sent to a provider goes. |
 | Start (`#start`) | Number the three steps from choosing a repeating job to widening it. Finish with Get started and Explore the framework. |
 
-Only online retail shows an outage. After the €84 refund, Next step shows a server crash, then “Back online”. The refund remains marked Saved and the same run continues to the reply. Finance, logistics and software show the preparation, the person’s decision and the result without interruption.
+Only online retail shows an outage. After the €84 refund, the example shows a server crash, then “Back online”. The refund remains marked Saved and the same run continues to the reply. Finance, logistics and software show the preparation, the person’s decision and the result without interruption.
 
 Keep the explorer height stable as jobs and steps change. Show parallel checks side by side on phones and stacked on wide screens. Run the flow from top to bottom below 768 px and left to right otherwise. Keep labels at least 13 px, distinguish states with text and icons, and reserve yellow for the logo, primary actions and active step. Keep the attribution visible. Provide all four ordered step lists in the static HTML, hide the inert canvas from assistive technology and announce changes politely. Use manual steps and respect reduced motion.
 
 ### Framework (/framework)
 
-Open with “Small core. Modular agents.”, the Node.js introduction and a copyable TypeScript example using `get_order`. Check completion and read text parts from the returned messages. Link to agents, saved conversations, fixed workflows and the HTTP server. Follow with Architecture, Observability, Plugins and Resources. Mention the early 0.x API in Resources. Use sentence case without numbered section labels.
+Open with “Small core. Modular agents.”, the Node.js introduction and a short, copyable TypeScript example that runs one agent and prints its answer. Keep tools and other features in the docs. Link to agents, saved conversations, fixed workflows and the HTTP server. Follow with Architecture, Observability, Plugins and Resources. Mention the early 0.x API in Resources. Use sentence case without numbered section labels.
 
 ## 6. Implementation example
 

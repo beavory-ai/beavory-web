@@ -1,5 +1,5 @@
 .business #workflows { padding-block: clamp(36px, 4.5vw, 64px); }
-.workflow-picker, .workflow-header, .workflow-controls, .workflow-buttons {
+.workflow-picker, .workflow-header, .workflow-controls {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -101,11 +101,8 @@
 .workflow-controls { padding: 16px 24px; min-height: 120px; }
 .workflow-status { max-width: 68ch; }
 .workflow-status strong { font-size: .875rem; }
-.workflow-buttons { gap: 8px; flex-shrink: 0; }
-.workflow-buttons button:first-child { border: 1px solid var(--bv-border); }
-.workflow-buttons button:last-child { color: var(--bv-on-brand); background: var(--bv-brand); border: 1px solid var(--bv-on-brand); }
-.workflow-buttons button span { margin-left: 12px; }
-#workflows button:disabled { cursor: default; color: var(--bv-muted); background: var(--bv-raised); border-color: var(--bv-border); }
+#workflows .workflow-pause { flex-shrink: 0; padding: 13px; color: var(--bv-muted); border: 1px solid var(--bv-border); }
+#workflows .workflow-pause:hover { color: var(--bv-text); }
 .workflow-note { margin-top: 16px; font-size: .875rem; }
 @media (prefers-reduced-motion: no-preference) {
   .job-node, .workflow-chart { transition: background-color .2s, border-color .2s; }
@@ -126,9 +123,8 @@
   .job-node { padding: 4px 10px; gap: 2px 8px; }
   .react-flow__node:not(.parallel) .job-node { grid-template-columns: auto 1fr auto; }
   .react-flow__node:not(.parallel) strong { grid-row: 1; grid-column: 2; }
-  .workflow-controls { flex-direction: column; align-items: stretch; }
+  .workflow-controls { align-items: start; }
   .workflow-status { min-height: 112px; font-size: .9375rem; line-height: 1.45; }
-  .workflow-buttons button { flex: 1; }
 }
 @media (width < 360px) {
   .workflow-header { flex-direction: column; align-items: start; gap: 4px; min-height: 92px; }
