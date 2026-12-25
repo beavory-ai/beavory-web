@@ -19,7 +19,7 @@ if (page.nextCursor) {
 }
 ```
 
-The first page holds the newest messages, in conversation order; `nextCursor` walks back to older ones and is `null` on the last page. Pass `threadId` to read another Thread in scope without selecting it, or `atCheckpointId` to read the history as it was at an earlier [checkpoint](/docs/state/checkpoints). Items are [`Message`](/docs/reference/messages) instances, including tool calls and tool results.
+The first page holds the newest messages, in conversation order; `nextCursor` walks back to older ones and is `null` on the last page. Pass `threadId` to read another Thread in scope without selecting it, or `atCheckpointId` to read the history as it was at an earlier [checkpoint](/docs/storage/checkpoints). Items are [`Message`](/docs/reference/messages) instances, including tool calls and tool results.
 
 **`session.state.get()`** returns a snapshot built for rendering. It never reads storage: the Session builds it once when you create, restore or switch, then updates it from events. Each update is also sent as a `state.changed` event:
 

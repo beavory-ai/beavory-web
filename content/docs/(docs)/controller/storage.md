@@ -45,11 +45,11 @@ Beavory ships three database backends. They store the same data and pass the sam
 | PostgreSQL | [`@beavory/postgresql`](/docs/integrations/postgresql) | Several processes or machines sharing one database. |
 | MongoDB | [`@beavory/mongodb`](/docs/integrations/mongodb) | Teams already on MongoDB. Needs a replica set or sharded cluster for transactions. |
 
-[Storage](/docs/integrations/storage) shows a Session surviving a restart with each of them. To use another database, implement the `StorageBackend` interface, register it from your own plugin with `beavory.storage.register()`, and run `storageConformance` from `@beavory/core/testing/storage-conformance` against it. The [Storage reference](/docs/reference/storage) describes the contract. What each backend guarantees across processes is in [State and checkpoints](/docs/state/leases#what-each-backend-guarantees).
+[Storage](/docs/integrations/storage) shows a Session surviving a restart with each of them. To use another database, implement the `StorageBackend` interface, register it from your own plugin with `beavory.storage.register()`, and run `storageConformance` from `@beavory/core/testing/storage-conformance` against it. The [Storage reference](/docs/reference/storage) describes the contract. What each backend guarantees across processes is in [State and checkpoints](/docs/storage/leases#what-each-backend-guarantees).
 
 ### Register record schemas
 
-[Independent records](/docs/state/records#store-independent-records), such as an audit log, are typed by a `defineRecord` definition. Pass the definitions your application owns in `records`, so every plugin and the [HTTP server](/docs/server) can use them:
+[Independent records](/docs/storage/records#store-independent-records), such as an audit log, are typed by a `defineRecord` definition. Pass the definitions your application owns in `records`, so every plugin and the [HTTP server](/docs/server) can use them:
 
 ```ts
 import { z } from "zod";

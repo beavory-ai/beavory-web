@@ -96,7 +96,7 @@ turn.end
 stream.end
 ```
 
-Two more kinds of event are mixed in throughout. `checkpoint.committed` follows each [checkpoint](/docs/state/checkpoints#how-checkpoints-are-written) Beavory saves (a standalone Agent saves none until it pauses), and `state.changed` follows each event that changes the render snapshot; see [Render from snapshots](#render-from-snapshots). Ignore both if you don't need them.
+Two more kinds of event are mixed in throughout. `checkpoint.committed` follows each [checkpoint](/docs/storage/checkpoints#how-checkpoints-are-written) Beavory saves (a standalone Agent saves none until it pauses), and `state.changed` follows each event that changes the render snapshot; see [Render from snapshots](#render-from-snapshots). Ignore both if you don't need them.
 
 What to expect from the order:
 
@@ -163,7 +163,7 @@ Every stream ends with exactly one of these events, and the loop finishes after 
 | `stream.end`, status `"stopped"` | A [limit](/docs/agents/limits#limit-how-long-a-run-can-go) was reached, or a plugin stopped the run; `reason` says which | Returns |
 | `stream.end`, status `"cancelled"` | The execution was [cancelled](/docs/agents/cancel#cancel-an-execution); `reason` holds the reason | Returns |
 | `stream.end`, status `"failed"` | The model provider or a plugin failed; `error` is set | Returns |
-| `stream.end`, status `"interrupted"` | A tool was running when the execution stopped, so its outcome is unknown; `error` is set and `endedAt` is `null`. [Recover](/docs/state/recovery#recover-an-answer) it, or in a Session recover or abort it | Returns |
+| `stream.end`, status `"interrupted"` | A tool was running when the execution stopped, so its outcome is unknown; `error` is set and `endedAt` is `null`. [Recover](/docs/agents/recovery) it, or in a Session recover or abort it | Returns |
 | `stream.suspended` | A tool is [waiting for an answer](/docs/agents/suspend-and-resume#ask-from-a-tool); `payload.interrupt` holds the question | Returns with status `"suspended"` |
 | `stream.error` | No outcome: Beavory could not start, record or resume the execution, such as `StorageUnavailable` or a rejected resume answer (`InvalidData`) | Throws that error |
 

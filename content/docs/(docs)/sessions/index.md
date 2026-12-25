@@ -95,7 +95,7 @@ The two objects split the work:
 
 A Session continues one Thread at a time, its **selected** Thread. It can create, switch to and fork others, so one Session can back a whole chat sidebar. Changing the selection is saved, so a restored Session comes back on the Thread it had selected.
 
-A Thread does not belong to a Session. Any Session in the same scope can open it with `session.thread.switch(id)`. Avoid having two live Sessions send input to the same Thread at once. Each Session has its own queue and does not know about the other's work, so input from the second Session that starts while the first is answering fails with `stream.error` and `ThreadBusy` (or `OwnerActive` when both start at the same moment). See [Ownership and leases](/docs/state/leases#ownership-and-leases).
+A Thread does not belong to a Session. Any Session in the same scope can open it with `session.thread.switch(id)`. Avoid having two live Sessions send input to the same Thread at once. Each Session has its own queue and does not know about the other's work, so input from the second Session that starts while the first is answering fails with `stream.error` and `ThreadBusy` (or `OwnerActive` when both start at the same moment). See [Ownership and leases](/docs/storage/leases#ownership-and-leases).
 
 You get `Thread` handles from `session.thread.create()`, `switch()`, `get()` and `fork()`. A handle reads; it does not change anything. Renaming, forking and deleting go through `session.thread`.
 
@@ -132,6 +132,7 @@ You can mix them: a Graph node can call `agent.generate()` on an Agent that also
 | [Suspend and resume](/docs/sessions/suspend-and-resume) | Pause an answer to ask a person, and continue it later, even after a restart. |
 | [Restore after a restart](/docs/sessions/restore) | Open a stored Session in a new process, and decide what to do with unfinished work. |
 | [Errors and retries](/docs/sessions/errors-and-retries) | Show a failed answer, and retry it without sending the message again. |
+| [Recover after a crash](/docs/sessions/recovery) | Continue the answer of a conversation after your process stopped. |
 | [Stop and close](/docs/sessions/stop-and-close) | Cancel the current answer, or close a Session you no longer need. |
 
 ## Related
@@ -140,7 +141,8 @@ You can mix them: a Graph node can call `agent.generate()` on an Agent that also
 | --- | --- |
 | Render answers as they stream, or from snapshots | [Streaming](/docs/agents/streaming) |
 | Write a tool that asks for approval | [Tools](/docs/agents/tools) |
-| Understand what is saved, and resume or recover after a restart | [State and recovery](/docs/state) |
+| Open a conversation after a restart, or continue one after a crash | [Restore after a restart](/docs/sessions/restore), [Recover after a crash](/docs/sessions/recovery) |
+| Understand what is saved | [Storage overview](/docs/storage) |
 | Keep Sessions in a database | [Storage](/docs/integrations/storage) |
 | Set up plugins and storage, serve many users | [Controller](/docs/controller) |
 | Hold a conversation from a browser over HTTP | [Server](/docs/server#add-sessions-with-a-controller) and [Client](/docs/client) |

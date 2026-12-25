@@ -14,15 +14,15 @@ A checkpoint is a saved position in a conversation. You rarely read one yourself
 | Execution records: each answer (a **Stream**), its turns, model attempts and tool executions, with status, timing, usage and errors | `thread.listStreams()`, `listTurns()`, `listModelAttempts()`, `listToolExecutions()` |
 | Pending and answered questions from paused tools or hooks | `session.state.get().interrupt`, `thread.listInterrupts()` |
 | The Session: its scope, metadata, selected Thread and model | `controller.listSessions()`, `controller.getSession()` |
-| [Plugin state](/docs/state/plugin-state#define-plugin-state) | The plugin's hooks, or `thread.snapshot()` |
-| [Independent records](/docs/state/records#store-independent-records) | `storage.records` |
+| [Plugin state](/docs/plugins/plugins-and-hooks/state#save-it-with-the-conversation) | The plugin's hooks, or `thread.snapshot()` |
+| [Independent records](/docs/storage/records#store-independent-records) | `storage.records` |
 
 Some things are **not** saved:
 
 - **Input queued with `followUp()` that has not started yet.** It lives in the Session's memory, and a crash loses it. Once an answer starts, its input message is in the first checkpoint.
 - **`session.state.get()` snapshots and `state.changed` events.** They are built from events for rendering. A restored Session rebuilds its snapshot once from storage.
 - **Your `subscribe()` observers.** Subscribe again after you restore a Session.
-- **Text while it streams.** A reply is saved when the model finishes it. A crash in the middle of a reply loses the partial text; see [Recover after a crash](/docs/state/recovery#recover-an-answer).
+- **Text while it streams.** A reply is saved when the model finishes it. A crash in the middle of a reply loses the partial text; see [Recover after a crash](/docs/sessions/recovery#recover-an-answer).
 
 To inspect a Thread, get a handle and read its pages:
 
@@ -40,7 +40,7 @@ Every list returns `{ items, nextCursor }`, 50 items by default and at most 200 
 
 ## What a checkpoint holds while an answer runs
 
-A checkpoint also records where the running answer is. That includes the `context` passed to `generate()` or `followUp()`, after the Agent's `contextSchema` has checked it. It lets a resume or recovery, even after a restart, continue with the same context. Every checkpoint the answer writes stores it, and those checkpoints stay in the Thread's history after the answer ends: `thread.listCheckpoints()`, `thread.getCheckpoint(id)` and the HTTP checkpoint routes return them until the Thread is deleted, and the database keeps them until you [`purge()`](/docs/state/leases#what-each-backend-guarantees) it. Only the `Terminal` checkpoint, which becomes the current one, has `execution: null`. It is stored as plain data: do not put secrets or data you must not keep in it.
+A checkpoint also records where the running answer is. That includes the `context` passed to `generate()` or `followUp()`, after the Agent's `contextSchema` has checked it. It lets a resume or recovery, even after a restart, continue with the same context. Every checkpoint the answer writes stores it, and those checkpoints stay in the Thread's history after the answer ends: `thread.listCheckpoints()`, `thread.getCheckpoint(id)` and the HTTP checkpoint routes return them until the Thread is deleted, and the database keeps them until you [`purge()`](/docs/storage/leases#what-each-backend-guarantees) it. Only the `Terminal` checkpoint, which becomes the current one, has `execution: null`. It is stored as plain data: do not put secrets or data you must not keep in it.
 
 ## How checkpoints are written
 

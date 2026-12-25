@@ -144,7 +144,7 @@ try {
 - `initialize()` starts plugins and opens storage. Every other Controller method throws `ControllerNotReady` until it resolves. `dispose()` closes the Sessions, shuts down the Agent and disposes the plugins.
 - `followUp()` resolves when your message is queued, not when the model answers. The answer arrives as events on `session.subscribe()`. Messages sent while the model is still answering wait in the Session's queue.
 - `threadId` creates a Thread with that ID and selects it. Every message to this Session continues that history, so the next question can refer to Alex by name.
-- A Thread also keeps **checkpoints**, written at the points where an execution must be able to continue. That is what lets a run pause for a person and resume later, even in another process. See [Checkpoints](/docs/state/checkpoints).
+- A Thread also keeps **checkpoints**, written at the points where an execution must be able to continue. That is what lets a run pause for a person and resume later, even in another process. See [Checkpoints](/docs/storage/checkpoints).
 
 Once an Agent belongs to a Controller, its direct `generate()` and `stream()` calls also use the Controller's plugins and storage, so initialize the Controller before you call the Agent.
 
@@ -287,7 +287,7 @@ Read the guide in this order the first time:
 3. [Agents](/docs/agents) and [Tools](/docs/agents/tools): instructions, models, limits, results and errors, then [Suspend and resume](/docs/agents/suspend-and-resume).
 4. [Streaming](/docs/agents/streaming): the events of a run and how to render them.
 5. [Controller](/docs/controller) and [Sessions](/docs/sessions): conversations that continue, also after a [pause for a person](/docs/sessions/suspend-and-resume).
-6. [State and recovery](/docs/state): what is saved, and how to continue after a crash.
+6. [Storage](/docs/storage): what is saved, and [how to continue after a crash](/docs/sessions/recovery).
 7. [Storage](/docs/integrations/storage): keep conversations in a database.
 8. [Plugins and hooks](/docs/plugins/plugins-and-hooks): change every run without changing the Agent.
 9. [Graphs](/docs/graph), [RAG](/docs/rag) and [TypeSafe](/docs/typesafe): workflows, your documents and typed decisions.
@@ -308,7 +308,7 @@ The [CLI](/docs/cli) can generate a project and files that follow the same layou
 | Add plugins and storage to an Agent | [Controller](/docs/controller) |
 | Hold a conversation that continues | [Sessions](/docs/sessions) |
 | Pause for a person and resume later | [Suspend and resume](/docs/agents/suspend-and-resume), and [in a Session](/docs/sessions/suspend-and-resume) |
-| Continue after a crash | [State and recovery](/docs/state) |
+| Continue after a crash | [In a Session](/docs/sessions/recovery), or [a direct Agent call](/docs/agents/recovery) |
 | Run a multi-step workflow | [Graphs](/docs/graph) |
 | Search your documents | [RAG](/docs/rag) |
 | Classify or route with typed answers | [TypeSafe](/docs/typesafe) |

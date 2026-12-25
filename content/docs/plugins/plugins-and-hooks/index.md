@@ -168,8 +168,8 @@ Everything goes through the `beavory` argument of `setup()`:
 | `beavory.tools.register(tool)` | A tool every execution can call, under `tool.name` | [Tools](/docs/agents/tools) |
 | `beavory.hook(event, handler)` | A hook. Returns a function that removes it. | Below |
 | `beavory.interruptions.register(definition)` | A question a decision hook can ask a person | [Ask a person before a tool runs](/docs/plugins/plugins-and-hooks/suspend-and-resume#ask-a-person-before-a-tool-runs) |
-| `beavory.state.define(definition)` | JSON state saved with the conversation's checkpoints | [Keep state between turns](/docs/plugins/plugins-and-hooks/state-and-effects#keep-state-between-turns) |
-| `beavory.effects.register(definition)` | External work that runs at most once per key within a Thread, even across restarts | [Run external work once](/docs/plugins/plugins-and-hooks/state-and-effects#run-external-work-once) |
+| `beavory.state.define(definition)` | JSON state saved with the conversation's checkpoints | [Keep state between turns](/docs/plugins/plugins-and-hooks/state) |
+| `beavory.effects.register(definition)` | External work that runs at most once per key within a Thread, even across restarts | [Run external work once](/docs/plugins/plugins-and-hooks/effects#run-outside-work-once) |
 | `beavory.models.register(provider)` | A model provider the Agent or a hook can select | [Model provider](/docs/reference/model-provider) |
 | `beavory.storage.register(backend)` | The Controller's storage backend. Only one per Controller. | [Storage](/docs/integrations/storage) |
 | `beavory.storage.records` | Independent JSON records on that backend, outside conversation history, typed by `defineRecord` definitions | [Plugin reference](/docs/reference/plugin#storagerecords) |
@@ -204,7 +204,8 @@ A tool registered by a plugin reaches the model under its `name`, next to the Ag
 | [Tool calls](/docs/plugins/plugins-and-hooks/tool-calls) | Rewrite, block or replace a tool call. |
 | [Suspend and resume](/docs/plugins/plugins-and-hooks/suspend-and-resume) | Ask a person before any tool runs, from a hook. |
 | [Control the loop](/docs/plugins/plugins-and-hooks/loop-control) | Run another turn, stop a run, retry a model call or choose the model. |
-| [State and effects](/docs/plugins/plugins-and-hooks/state-and-effects) | Remember values between turns, and run outside work only once. |
+| [Plugin state](/docs/plugins/plugins-and-hooks/state) | Let a plugin remember values that belong to a conversation, an answer, a Session or an Agent. |
+| [Effects](/docs/plugins/plugins-and-hooks/effects) | Run outside work, such as a charge or a deploy, only once. |
 | [Session gates](/docs/plugins/plugins-and-hooks/session-gates) | Allow or refuse switching, forking, renaming and deleting. |
 | [Attach and test plugins](/docs/plugins/plugins-and-hooks/manage) | Add or remove plugins on a running Controller, and test them without a model. |
 

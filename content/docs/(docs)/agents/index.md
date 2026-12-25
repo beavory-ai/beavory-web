@@ -76,7 +76,7 @@ The model decides how many turns it needs. A simple question takes one turn; a r
 | `"suspended"` | A tool is [waiting for a person](/docs/agents/suspend-and-resume#ask-from-a-tool) | `result.interrupt` holds the question; answer it with `agent.generate({ resume: { interrupt, value } })` |
 | `"cancelled"` | Someone [cancelled](/docs/agents/cancel#cancel-an-execution) the execution | The work done before the cancel |
 | `"failed"` | The model provider failed (for example a rate limit), a plugin failed, or the model sent an invalid response | `result.error` describes it |
-| `"interrupted"` | The execution stopped while a tool was running, and whether the tool's action happened is unknown | `result.error` describes it; [recover](/docs/state/recovery#recover-an-answer) the execution |
+| `"interrupted"` | The execution stopped while a tool was running, and whether the tool's action happened is unknown | `result.error` describes it; [recover](/docs/agents/recovery) the execution |
 
 `generate()` returns in all of these cases, including provider failures, so always check `result.status` before you use the answer. It throws only when nothing ran or the outcome couldn't be recorded: an invalid option, a `signal` that was already aborted, or Beavory unable to start or record the execution (for example `StorageUnavailable`). [Handle a failed execution](/docs/agents/errors-and-retries#handle-a-failed-execution) shows how to handle both.
 
@@ -124,6 +124,7 @@ Both start the execution immediately and accept the same options. `generate()` i
 | [Limits](/docs/agents/limits) | Cap the turns, model requests and tool calls of a run, and handle a run that was stopped. |
 | [Cancel a run](/docs/agents/cancel) | Stop a run from a button, a timeout or a closed request, and what happens to a tool that is running. |
 | [Errors and retries](/docs/agents/errors-and-retries) | Know what a failed run returns, and continue it from where it failed. |
+| [Recover after a crash](/docs/agents/recovery) | Continue a run that was cut off when your process stopped. |
 | [Request data](/docs/agents/request-context) | Pass the user, plan or tenant of a request to tools and plugins, without showing it to the model. |
 | [Scripts and request handlers](/docs/agents/scripts-and-handlers) | Create one Agent and use it for every request of your own server. |
 
