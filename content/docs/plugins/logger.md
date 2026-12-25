@@ -1,9 +1,9 @@
 ---
 title: Logger
-description: Log Agent and Session events as JSON to the console, to JSON Lines files or to your own destination with @tessar/logger, and choose what each level includes.
+description: Log Agent and Session events as JSON to the console, to JSON Lines files or to your own destination with @beavory/logger, and choose what each level includes.
 ---
 
-`@tessar/logger` writes one JSON object for each lifecycle event of a run: executions starting and ending, turns, model calls, tool calls, Session and Thread changes, and errors. Add it as a plugin and every execution of the Controller is logged, with no change to your Agent.
+`@beavory/logger` writes one JSON object for each lifecycle event of a run: executions starting and ending, turns, model calls, tool calls, Session and Thread changes, and errors. Add it as a plugin and every execution of the Controller is logged, with no change to your Agent.
 
 It is an ordinary plugin built on notification hooks, so it sees exactly the events described in [Events and hooks](/docs/reference/events-and-hooks). Where the entries go is up to a transport: the console by default, JSON Lines files with `FileTransport`, or anything you write.
 
@@ -12,17 +12,17 @@ It is an ordinary plugin built on notification hooks, so it sees exactly the eve
 Install the package:
 
 ```sh
-npm install @tessar/logger
+npm install @beavory/logger
 ```
 
 Save this as `logger.ts`:
 
 ```ts
-import { Agent, Controller } from "@tessar/core";
-import { ScriptedProvider } from "@tessar/core/testing";
-import { LoggerPlugin } from "@tessar/logger";
+import { Agent, Controller } from "@beavory/core";
+import { MockModel } from "@beavory/core/testing";
+import { LoggerPlugin } from "@beavory/logger";
 
-const agent = new Agent({ id: "assistant", model: new ScriptedProvider([{ text: "Hello!" }]) });
+const agent = new Agent({ id: "assistant", model: new MockModel([{ text: "Hello!" }]) });
 const controller = new Controller({ id: "my-app", agent, plugins: [new LoggerPlugin()] });
 
 try {
@@ -40,11 +40,11 @@ Run `node logger.ts`. Nine lines appear on stderr, one per event: `ready`, `thre
 {"type":"text.end","payload":{"messageId":"13c2…","partId":"part-0","partIndex":0,"status":"completed","text":"Hello!",…},"controllerId":"my-app","agentId":"assistant","scope":{},"threadId":"3068…","streamId":"f0ec…","handleId":"8d4b…","sequence":15,"timestamp":"2026-12-18T08:54:29.375Z","level":"info"}
 ```
 
-An entry is the event itself plus a `level`: its `type`, its `payload`, a `timestamp`, and the identity fields of the event, such as `controllerId`, `agentId`, `threadId`, `streamId`, `sessionId` and `sequence`. The IDs let you filter one conversation or one execution out of a shared log. `sequence` orders the events of one execution.
+An entry is the event itself plus a `level`: its `type`, its `payload`, a `timestamp`, and the identity fields of the event, such as `controllerId`, `agentId`, `threadId`, `streamId`, `sessionId` and `sequence`. The IDs let you filter one conversation or one execution out of a shared log. `sequence` never goes down within one handle (`handleId`), but it is not a count or a unique ID: it can skip numbers, because hook-only events use them too, and it can repeat, because `state.changed` shares the number of the event that caused it. The first event you receive need not be 1, and a resume or recover runs on a new handle whose numbers start again. To order events, use `handleId` and `sequence` together with arrival order. Events of a Session itself, such as `session.*`, have no `handleId` and a separate counter per Session.
 
 Await `controller.dispose()` before your process exits. It waits for writes still in progress and closes the transports; a process that exits first can lose the last entries.
 
-Replace `ScriptedProvider` with your real model; the logger does not depend on it.
+Replace `MockModel` with your real model; the logger does not depend on it.
 
 ## When to use the logger
 
@@ -71,7 +71,7 @@ Each event has a level, and only entries at or above the configured level reach 
 | `error` | Any event whose payload carries an `error`: `diagnostic`, `model.error`, `stream.error`, a `tool.end` for a failed call, a `stream.end` for a failed execution |
 | `warn` | `stream.suspended`: the run is waiting for a person |
 | `info` | Lifecycle events: `ready`, `stream.started`, `stream.end`, `stream.resumed`, `stream.cancel`, `turn.start`, `turn.end`, `model.end` (with the model's response), `tool.call.*`, `tool.start`, `tool.end`, `text.start`, `text.end`, `reasoning.start`, `reasoning.end`, `thread.started`, `thread.forked`, `thread.renamed`, `thread.deleted`, and the `session.*` events |
-| `debug` | Everything at `info`, plus `input.received` (the user's messages), `model.start` (the full model request, with instructions and history), `text.delta`, `reasoning.delta`, `tool.update` (tool progress) and `model.usage` |
+| `debug` | Everything at `info`, plus `input.received` (the user's messages), `model.start` (the full model request, with instructions and history), `text.delta`, `reasoning.delta`, `tool.progress` (tool progress) and `model.usage` |
 
 `debug` is a lot of output: one entry per streamed text chunk, and the whole conversation again in every `model.start`. Use it while you investigate a problem, not in production.
 
@@ -82,7 +82,7 @@ The level is not only about volume. `info` entries already contain model respons
 Entries go to the console unless you set `transports`. `FileTransport` appends JSON Lines to a file, and `groupBy` splits them by Session, Thread or execution:
 
 ```ts
-import { ConsoleTransport, FileTransport, LoggerPlugin, logGroup } from "@tessar/logger";
+import { ConsoleTransport, FileTransport, LoggerPlugin, logGroup } from "@beavory/logger";
 
 const logger = new LoggerPlugin({
   transports: [
@@ -113,7 +113,7 @@ With `path: "./logs/app.jsonl"`, the entries land here:
 A transport is any object with `write(entry)` and an optional `close()`. `write` may return a promise:
 
 ```ts
-import { LoggerPlugin, type LogEntry, type LogTransport } from "@tessar/logger";
+import { LoggerPlugin, type LogEntry, type LogTransport } from "@beavory/logger";
 
 const BATCH_SIZE = 100;
 
@@ -153,18 +153,40 @@ const logger = new LoggerPlugin({
 });
 ```
 
-Why the batch: the logger hooks are notifications, and Tessar awaits notification handlers during a run. The logger returns the transport's promise, so a run waits for every write. A transport that makes one 100 ms request per entry adds about a second to a run that emits ten events. Buffer in memory and flush in the background or in batches, as above, and flush the rest in `close()`.
+Why the batch: the logger hooks are notifications, and Beavory awaits notification handlers during a run. The logger returns the transport's promise, so a run waits for every write. A transport that makes one 100 ms request per entry adds about a second to a run that emits ten events. Buffer in memory and flush in the background or in batches, as above, and flush the rest in `close()`.
 
 - The logger owns its transports. It calls `close()` on each when the plugin is disposed, after waiting for pending writes. Do not share one transport instance between two loggers.
 - A transport that throws or rejects is reported as a `diagnostic` event; the logger then logs that diagnostic at `error` to every transport, including the one that failed. Other transports still get every entry, and the run continues.
 - Entries are frozen event objects. Copy them before you add fields, and remove what your destination must not store.
+
+### Read an entry's payload
+
+`LogEntry` is a union with one member per logged event. Check `entry.type` and TypeScript narrows `entry.payload` to that event's payload, as listed in [Events and hooks](/docs/reference/events-and-hooks):
+
+```ts
+import { model, stream } from "@beavory/core";
+import { LOGGED_EVENTS, type LogEntry, type LogTransport } from "@beavory/logger";
+
+class FailureTransport implements LogTransport {
+  write(entry: LogEntry): void {
+    if (entry.type === model.error)
+      console.error(entry.threadId, entry.payload.error.code, entry.payload.error.message);
+    else if (entry.type === stream.end && entry.payload.status !== "completed")
+      console.error(entry.streamId, entry.payload.status, entry.payload.reason);
+  }
+}
+
+console.log(LOGGED_EVENTS.includes(model.usage)); // true
+```
+
+`LOGGED_EVENTS` is the list of event names the logger writes, and the logger subscribes to exactly that list. The list is fixed; the level decides which of them reach the transports.
 
 ## Load it from a plugin directory
 
 The package's default export is a logger with default options, so a host using `PluginManager` can install it by name:
 
 ```ts
-await manager.install("@tessar/logger");
+await manager.install("@beavory/logger");
 ```
 
 That default instance logs at `info` to the console. A host cannot pass it options; construct `new LoggerPlugin({ ... })` in code when you need a level or transports. See [Package and load plugins](/docs/plugins/authoring).
@@ -177,4 +199,4 @@ That default instance logs at `info` to the console. A host cannot pass it optio
 | Write your own hook-based plugin | [Plugins and hooks](/docs/plugins/plugins-and-hooks) |
 | See what each event carries | [Events and hooks](/docs/reference/events-and-hooks) |
 
-The [`@tessar/logger` README](https://github.com/tessar-ai/tessar/blob/main/plugins/logger/README.md) has the full API: options, levels per event, file grouping and the `LogTransport` contract.
+The [`@beavory/logger` README](https://github.com/beavory-ai/beavory/blob/main/plugins/logger/README.md) has the full API: options, levels per event, file grouping and the `LogTransport` contract.

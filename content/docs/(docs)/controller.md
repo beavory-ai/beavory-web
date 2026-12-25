@@ -3,7 +3,7 @@ title: Controller
 description: What a Controller owns, a terminal chat that remembers the conversation, its initialize and dispose lifecycle, plugins, storage backends, serving many users with scopes, direct Agent calls once attached, and the errors you get when you misuse it.
 ---
 
-A `Controller` is the runtime around one [Agent](/docs/agents). An Agent on its own runs an execution and forgets it. A Controller adds what a longer-lived application needs: it starts your plugins, picks the database where state is stored, and creates **Sessions**, conversations whose history Tessar keeps for you.
+A `Controller` is the runtime around one [Agent](/docs/agents). An Agent on its own runs an execution and forgets it. A Controller adds what a longer-lived application needs: it starts your plugins, picks the database where state is stored, and creates **Sessions**, conversations whose history Beavory keeps for you.
 
 You build one Controller per Agent when your process starts and keep it until the process stops. Each Session you create from it is one conversation, such as a chat tab, a support ticket or a background job. A Session's history lives in a **Thread**. [Sessions and threads](/docs/sessions-and-threads) covers what you do inside a conversation; this page covers the runtime that holds them.
 
@@ -14,8 +14,8 @@ This terminal chat remembers everything you tell it until you type `exit`:
 ```ts
 // chat.ts
 import { createInterface } from "node:readline/promises";
-import { Agent, Controller, stream, text } from "@tessar/core";
-import { OpenAIChat } from "@tessar/openai";
+import { Agent, Controller, stream, text } from "@beavory/core";
+import { OpenAIChat } from "@beavory/openai";
 
 const agent = new Agent({
   id: "assistant",
@@ -62,14 +62,14 @@ Here is what happens when it runs:
 1. `new Controller()` checks its options, reserves the ID `terminal-chat` and binds the Agent. It does no I/O.
 2. `initialize()` sets up plugins (none here) and, because no plugin registers a database, creates an in-memory storage backend.
 3. `createSession({ threadId: "terminal" })` stores a new Session, creates a Thread with that ID and selects it. Every message you send goes to that Thread, so the model sees the whole conversation each time.
-4. `followUp(line)` resolves as soon as your message is queued, not when the model answers. The answer arrives as events on `session.subscribe()`: `text.delta` for each piece of text, then `stream.end` with the final `status`. The loop waits for one of those before it asks for the next line.
+4. `followUp(line)` resolves as soon as your message is queued, not when the model answers, with a receipt `{ streamId, threadId }` that names the run the message will start. The answer arrives as events on `session.subscribe()`: `text.delta` for each piece of text, then `stream.end` with the final `status`. The loop waits for one of those before it asks for the next line.
 5. `dispose()` in `finally` closes the Session, shuts down the Agent and disposes the plugins and the in-memory backend. Without storage, the conversation is gone when the process exits; [add a storage plugin](#choose-a-storage-backend) to keep it.
 
-A failed answer, for example when the provider rejects the request, also ends with `stream.end`, with `status: "failed"` and the `error`. `stream.error` is reserved for failures Tessar could not record, such as a database outage. The quickstart handles both.
+A failed answer, for example when the provider rejects the request, also ends with `stream.end`, with `status: "failed"` and the `error`. `stream.error` is reserved for failures Beavory could not record, such as a database outage. The quickstart handles both.
 
 ## When to use a Controller
 
-Use a Controller when Tessar should hold state for you between calls: conversation history, plugins or storage. If each call stands alone, the Agent is enough.
+Use a Controller when Beavory should hold state for you between calls: conversation history, plugins or storage. If each call stands alone, the Agent is enough.
 
 | You need | Use |
 | --- | --- |
@@ -89,7 +89,7 @@ Use a Controller when Tessar should hold state for you between calls: conversati
 | One storage backend | In memory unless a storage plugin registers a database. Fixed once `initialize()` resolves. |
 | Sessions | Created, restored and listed through the Controller. It closes the live ones when it is disposed. |
 
-A Controller does not orchestrate. It never creates Sessions on its own, never runs a second Agent, and never retries or resumes work behind your back. Creating an Agent, or registering `agents` on the [server](/docs/server), never creates a Controller either. Delegation to other Agents, such as subagents, is plugin behavior: a plugin registers its own Agent with `tessar.agent.register()` and decides how and when it runs. See [Reference: agent.register()](/docs/reference/plugin#agentregister).
+A Controller does not orchestrate. It never creates Sessions on its own, never runs a second Agent, and never retries or resumes work behind your back. Creating an Agent, or registering `agents` on the [server](/docs/server), never creates a Controller either. Delegation to other Agents, such as subagents, is plugin behavior: a plugin registers its own Agent with `beavory.agent.register()` and decides how and when it runs. See [Reference: agent.register()](/docs/reference/plugin#agentregister).
 
 ## Initialize and shut down
 
@@ -97,7 +97,7 @@ The Controller has a short lifecycle with four steps:
 
 | Step | Call | What happens |
 | --- | --- | --- |
-| Build | `new Controller({ id, agent, plugins })` | Checks the options, reserves the ID and binds the Agent. No I/O. |
+| Build | `new Controller({ id, agent, plugins, records })` | Checks the options, reserves the ID and binds the Agent. No I/O. |
 | Start | `await controller.initialize()` | Sets up plugins in order, selects the storage backend, then emits the `ready` event. |
 | Check | `controller.isReady()` | `true` from a successful `initialize()` until `dispose()` starts. |
 | Stop | `await controller.dispose()` | Closes live Sessions, shuts down the Agent, emits `shutdown`, then disposes plugins and the default backend. |
@@ -107,10 +107,10 @@ Some rules follow from this:
 - **Nothing works before `initialize()` resolves.** Every method except `isReady()` and `dispose()` throws `ControllerNotReady` until then, and so do direct `agent.generate()` calls on the bound Agent. After `dispose()` starts, they throw `Disposed`.
 - **`initialize()` runs once.** Calling it again returns the same promise, so two parts of your app can both await it safely.
 - **A failed setup cleans up after itself.** If a plugin's `setup()` throws, `initialize()` disposes the plugins already set up and rejects with that error. The Controller cannot be initialized again; build a new Agent and a new Controller.
-- **`dispose()` never rejects because of your work.** It closes every live Session (discarding input still waiting in their queues and emitting `session.closed`), then shuts down the Agent. Executions still running are aborted; executions paused for input stay pending in storage so you can resume them later. Errors from closing Sessions or from `shutdown` hooks are reported as diagnostics. Calling `dispose()` again returns the same promise.
+- **`dispose()` never rejects because of your work.** It closes every live Session (discarding input still waiting in their queues and emitting `session.closed`), then shuts down the Agent. Executions still running are aborted; executions paused for input stay pending in storage so you can resume them later. Errors from closing Sessions or from `shutdown` hooks are reported as diagnostics. Calling `dispose()` again returns the same promise. A tool or a hook of a running execution must not await `controller.dispose()`, because `dispose()` waits for that execution. A hook that runs while an abort cancels an execution that waits for an answer may.
 - **A disposed Controller is finished.** It cannot start again, and its Agent cannot join another Controller. Its ID becomes free for a new Controller once `dispose()` resolves.
 
-Wrap your work in `try`/`finally`, as the quickstart does, so `dispose()` runs even when setup or a request fails. In a server, call it from your shutdown handler. When you register the Controller on `@tessar/server`, the runtime initializes and disposes it for you.
+Wrap your work in `try`/`finally`, as the quickstart does, so `dispose()` runs even when setup or a request fails. In a server, call it from your shutdown handler. When you register the Controller on `@beavory/server`, the runtime initializes and disposes it for you.
 
 If your application owns a database connection, close it after `dispose()` resolves, not before: disposing writes the final state of closed Sessions and aborted executions.
 
@@ -119,15 +119,15 @@ If your application owns a database connection, close it after `dispose()` resol
 Pass plugins to the constructor. `initialize()` runs each plugin's `setup()` in array order, so a plugin can rely on registrations made by the ones before it:
 
 ```ts
-import { Agent, Controller, session as sessionEvents, type Plugin } from "@tessar/core";
-import { LoggerPlugin } from "@tessar/logger";
+import { Agent, Controller, session as sessionEvents, type Plugin } from "@beavory/core";
+import { LoggerPlugin } from "@beavory/logger";
 
 declare const supportAgent: Agent;
 
 const audit: Plugin = {
   id: "audit",
-  setup(tessar) {
-    tessar.hook(sessionEvents.created, (_event, context) => {
+  setup(beavory) {
+    beavory.hook(sessionEvents.created, (_event, context) => {
       console.log("session created:", context.session.id, context.session.scope());
     });
   },
@@ -161,8 +161,8 @@ The plugin set also matters when work continues later. A paused or interrupted e
 Without a storage plugin, the Controller keeps everything in an in-memory backend. It needs no setup and is fast, which suits tests and scripts, but every Session and Thread disappears when the process exits. To keep them, add one storage plugin:
 
 ```ts
-import { Agent, Controller } from "@tessar/core";
-import { LibsqlStoragePlugin } from "@tessar/libsql";
+import { Agent, Controller } from "@beavory/core";
+import { LibsqlStoragePlugin } from "@beavory/libsql";
 import Database from "libsql";
 
 declare const supportAgent: Agent;
@@ -187,16 +187,32 @@ try {
 - **Your application owns the connection.** The plugin creates its tables on `initialize()` but never opens or closes your `Database`, `pg` pool or `MongoClient`. Close it after `dispose()`.
 - **The storage plugin goes in `plugins` like any other.** Its position in the array does not matter: the backend is selected after every plugin's `setup()` has run, and any plugin can use it from its `ready` hook on.
 
-Tessar ships three database backends. They store the same data and pass the same conformance suite; they differ in what you run:
+Beavory ships three database backends. They store the same data and pass the same conformance suite; they differ in what you run:
 
 | Backend | Package | Good for |
 | --- | --- | --- |
-| In memory (default) | `@tessar/core` | Tests, scripts and demos. Gone when the process exits; one process only. |
-| libSQL / SQLite | [`@tessar/libsql`](/docs/integrations/libsql) | One machine, a local file, or a libSQL server. No separate database to run. |
-| PostgreSQL | [`@tessar/postgresql`](/docs/integrations/postgresql) | Several processes or machines sharing one database. |
-| MongoDB | [`@tessar/mongodb`](/docs/integrations/mongodb) | Teams already on MongoDB. Needs a replica set or sharded cluster for transactions. |
+| In memory (default) | `@beavory/core` | Tests, scripts and demos. Gone when the process exits; one process only. |
+| libSQL / SQLite | [`@beavory/libsql`](/docs/integrations/libsql) | One machine, a local file, or a libSQL server. No separate database to run. |
+| PostgreSQL | [`@beavory/postgresql`](/docs/integrations/postgresql) | Several processes or machines sharing one database. |
+| MongoDB | [`@beavory/mongodb`](/docs/integrations/mongodb) | Teams already on MongoDB. Needs a replica set or sharded cluster for transactions. |
 
-[Storage](/docs/integrations/storage) shows a Session surviving a restart with each of them. To use another database, implement the `StorageBackend` interface, register it from your own plugin with `tessar.storage.register()`, and run `storageConformance` from `@tessar/core/testing/storage-conformance` against it. The [Storage reference](/docs/reference/storage) describes the contract. What each backend guarantees across processes is in [State and checkpoints](/docs/state-and-checkpoints#what-each-backend-guarantees).
+[Storage](/docs/integrations/storage) shows a Session surviving a restart with each of them. To use another database, implement the `StorageBackend` interface, register it from your own plugin with `beavory.storage.register()`, and run `storageConformance` from `@beavory/core/testing/storage-conformance` against it. The [Storage reference](/docs/reference/storage) describes the contract. What each backend guarantees across processes is in [State and checkpoints](/docs/state-and-checkpoints#what-each-backend-guarantees).
+
+### Register record schemas
+
+[Independent records](/docs/state-and-checkpoints#store-independent-records), such as an audit log, are typed by a `defineRecord` definition. Pass the definitions your application owns in `records`, so every plugin and the [HTTP server](/docs/server) can use them:
+
+```ts
+import { z } from "zod";
+import { Agent, Controller, defineRecord } from "@beavory/core";
+
+declare const supportAgent: Agent;
+
+const audit = defineRecord({ namespace: "audit", schema: z.object({ action: z.string(), userId: z.string() }) });
+const app = new Controller({ id: "support-app", agent: supportAgent, records: [audit] });
+```
+
+Two definitions of one namespace with different schemas throw `RegistrationConflict` from the constructor. Over HTTP, only registered namespaces are served; any other answers 404.
 
 ## Create, restore and list Sessions
 
@@ -221,7 +237,7 @@ console.log(page.items.map(record => [record.id, record.selectedThreadId]), page
 
 `createSession()` stores a new Session and returns a live handle. Its options are all optional:
 
-- `id`: the Session ID. Tessar generates one if you omit it. An ID that exists throws `RegistrationConflict`.
+- `id`: the Session ID. Beavory generates one if you omit it. An ID that exists throws `RegistrationConflict`.
 - `threadId`: creates a new Thread with this ID and selects it. A Thread that exists throws `RegistrationConflict`. Without `threadId` the Session has no Thread yet, and `followUp()` throws `ThreadNotSelected` until you call `session.thread.create()` or `session.thread.switch()`.
 - `scope`: key-value pairs, such as `{ userId: "user-17" }`, that filter every Thread the Session reads or creates. See [Serve many users](#serve-many-users).
 - `model`: the model this Session starts with. Defaults to the Agent's model.
@@ -249,13 +265,13 @@ async function openConversation(userId: string, sessionId?: string) {
 }
 ```
 
-A scope is a small JSON object of strings, numbers or booleans, such as `{ userId, orgId }`. Tessar stores it on each Session and Thread and filters every read by it:
+A scope is a small JSON object of strings, numbers or booleans, such as `{ userId, orgId }`. Beavory stores it on each Session and Thread and filters every read by it:
 
 - `getSession(id, { scope })` returns `null` for a Session outside the scope.
 - `listSessions({ scope })` and `session.thread.list()` only return records that contain every key and value of the scope.
 - A Session reads and creates Threads only inside its own scope; switching to a Thread outside it throws `ThreadNotFound`.
 
-A scope is a filter, not authentication. Tessar trusts whatever scope you pass. Your application decides who the caller is and which scope they may use, for example by taking `userId` from a verified session cookie rather than from the request body. On `@tessar/server`, the `scope` function of your [auth options](/docs/server/auth) does this for every request.
+A scope is a filter, not authentication. Beavory trusts whatever scope you pass. Your application decides who the caller is and which scope they may use, for example by taking `userId` from a verified session cookie rather than from the request body. On `@beavory/server`, the `scope` function of your [auth options](/docs/server/auth) does this for every request.
 
 Give each concurrent conversation its own Session. A Session runs one answer at a time and queues the rest, so sharing one Session between two browser tabs makes each tab wait for the other. Sessions are cheap: they are a stored record plus an in-memory queue.
 
@@ -264,7 +280,7 @@ Give each concurrent conversation its own Session. A Session runs one answer at 
 With a database backend, several processes can share the same Controller ID, Agent ID and database, for example behind a load balancer. Each process builds its own Controller. Keep in mind:
 
 - Live state is per process. A Session's queue, subscribers and `state.get()` snapshot live in the process that holds the handle. Route every request for one Session to the same process, or restore it with `getSession()` where the request lands.
-- Only one process may write a Thread at a time. An answer started on a Thread that already has an active answer fails with `ThreadBusy`, and Tessar backs this with a lease, so two processes starting at the same moment cannot both win: the loser gets `OwnerActive`. See [Ownership and leases](/docs/state-and-checkpoints#ownership-and-leases).
+- Only one process may write a Thread at a time. An answer started on a Thread that already has an active answer fails with `ThreadBusy`, and Beavory backs this with a lease, so two processes starting at the same moment cannot both win: the loser gets `OwnerActive`. See [Ownership and leases](/docs/state-and-checkpoints#ownership-and-leases).
 - The in-memory backend cannot be shared between processes at all.
 
 ## Call the Agent directly once attached
@@ -296,7 +312,7 @@ The ownership rules are strict on purpose, so you always know which runtime an e
 
 ## Errors you may see
 
-These are the errors that come from using the Controller in the wrong order or with the wrong objects. Each is a `TessarError` with a `code`; check it with `error.code`.
+These are the errors that come from using the Controller in the wrong order or with the wrong objects. Each is a `BeavoryError` with a `code`; check it with `error.code`.
 
 | Code | When | What to do |
 | --- | --- | --- |
@@ -313,7 +329,7 @@ The full list is in the [Errors reference](/docs/reference/errors).
 
 ## Choosing between an Agent and a Controller
 
-Adding a Controller changes what Tessar does for you. Everything on the left still works on the right, because the Agent is the same object:
+Adding a Controller changes what Beavory does for you. Everything on the left still works on the right, because the Agent is the same object:
 
 | Feature | Agent alone | Agent inside a Controller |
 | --- | --- | --- |
@@ -322,7 +338,7 @@ Adding a Controller changes what Tessar does for you. Everything on the left sti
 | Messages that arrive while the model is answering | Start a second, unrelated execution | Wait in the Session's queue |
 | Plugins (logger, workspace tools, Code Mode, your hooks) | Not available | Attached to the Controller |
 | Storage | Private in-memory Thread per call, dropped afterwards | One backend for every Session, Thread and direct call |
-| Pause for approval, resume days later | In the same process only, with `agent.resume()` | From any process, after a restart, with storage |
+| Pause for approval, resume days later | In the same process only, with `agent.generate({ resume })` | From any process, after a restart, with storage |
 | Serve conversations over HTTP | Agent routes only | Agent, Session, Thread and record routes |
 
 Start with the Agent alone. Add a Controller the moment you need any row in the right column.

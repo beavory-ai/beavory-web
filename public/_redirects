@@ -2,6 +2,7 @@
 /docs/plugins /docs/plugins/plugins-and-hooks 302
 /docs/integrations /docs/integrations/openai 302
 /docs/reference /docs/reference/agent 302
+/docs/reference/create-tool /docs/reference/define-tool 301
 
 # Pages moved when the docs split into Docs, Plugins, Integrations and Reference.
 # Every rule is exact: on Cloudflare a placeholder rule can win over a more specific one.

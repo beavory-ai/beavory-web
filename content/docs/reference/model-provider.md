@@ -3,15 +3,15 @@ title: Model providers
 description: The ModelAdapter and ModelProviderRegistration contracts for connecting a model API, plus model references, profiles, stream chunks and usage types.
 ---
 
-A model provider connects Tessar to a model API. Tessar ships [`@tessar/openai`](/docs/integrations/openai). For another API, implement `ModelAdapter`: one object that streams a model's answer as chunks. Pass it to an [Agent](/docs/reference/agent) as its `model`, or register a `ModelProviderRegistration` from a [plugin](/docs/reference/plugin) so that model references and `session.model.switch()` can create adapters by ID.
+A model provider connects Beavory to a model API. Beavory ships [`@beavory/openai`](/docs/integrations/openai). For another API, implement `ModelAdapter`: one object that streams a model's answer as chunks. Pass it to an [Agent](/docs/reference/agent) as its `model`, or register a `ModelProviderRegistration` from a [plugin](/docs/reference/plugin) so that model references and `session.model.switch()` can create adapters by ID.
 
 ## Usage example
 
 ```ts
 import {
-  Agent, AssistantMessage, Controller, MessageCodec, TessarError, normalizeUsage,
+  Agent, AssistantMessage, Controller, MessageCodec, BeavoryError, normalizeUsage,
   type ModelAdapter, type ModelCallContext, type ModelChunk, type ModelRef, type ModelRequest, type Plugin,
-} from "@tessar/core";
+} from "@beavory/core";
 
 class EchoModel implements ModelAdapter {
   readonly ref: ModelRef;
@@ -25,7 +25,7 @@ class EchoModel implements ModelAdapter {
 
   validate(request: ModelRequest): void {
     if (request.model.providerId !== this.ref.providerId)
-      throw new TessarError("ModelContextIncompatible", "Not an echo model");
+      throw new BeavoryError("ModelContextIncompatible", "Not an echo model");
   }
 
   async *stream(request: ModelRequest, context: ModelCallContext): AsyncIterable<ModelChunk> {
@@ -56,8 +56,8 @@ console.log((await direct.generate("hi")).status);
 // ...or register a provider and refer to models by ID.
 const echoProvider: Plugin = {
   id: "provider.echo",
-  setup(tessar) {
-    tessar.models.register({ id: "echo", create: modelId => new EchoModel(modelId) });
+  setup(beavory) {
+    beavory.models.register({ id: "echo", create: modelId => new EchoModel(modelId) });
   },
 };
 const agent = new Agent({ id: "echo-agent", model: { providerId: "echo", modelId: "echo-1" } });
@@ -71,9 +71,38 @@ await controller.initialize();
 interface ModelRef { providerId: string; modelId: string; connectionId?: string }
 ```
 
-Names a model without credentials. Wherever Tessar takes a model (`ModelSelection`), it accepts a `ModelAdapter`, a `Model` or a `ModelRef`. Sessions store it and show it as `providerId/modelId`. `connectionId` is a non-secret name for one configured connection, such as one API key and endpoint; keep it stable across restarts so stored Sessions can be restored.
+Names a model without credentials. Sessions store it and show it as `providerId/modelId`. `connectionId` is a non-secret name for one configured connection, such as one API key and endpoint; keep it stable across restarts so stored Sessions can be restored.
 
 `ModelConnectionDescriptor` (`{ providerId, connectionId, protocol, endpoint }`) describes a connection without secrets. An adapter that sets `connection` has it saved with each Session; restoring a Session whose connection changed throws `ModelContextIncompatible`.
+
+## ModelSelection
+
+```ts
+type ModelSelection = ModelAdapter | Model | ModelRef | string;
+```
+
+Every place that takes a model accepts it: `new Agent({ model })`, the `model` option of every Agent and Session call, `createSession({ model })` and `session.model.switch(model)`. A string is `"modelId"`, on the provider and connection of the current selection (the Agent's default, or the Session's selected model), or `"providerId/modelId"`. The first segment is the provider id; a model id that itself contains `/` is written after it, e.g. `openai/vendor/model`. `"providerId/modelId"` keeps the current connection when the provider is the current one. `resolveModelSelection(selection, current)` reads a selection the same way; it throws `InvalidConfiguration` for an empty part and for a bare `"modelId"` without a current model, such as an Agent's own default.
+
+A string names a model the Controller's providers create, so a standalone Agent takes one only when its adapter can switch to it (`withModel()`, same provider and connection); any other string throws `InvalidConfiguration` before the call starts. Under a Controller, a string whose provider is not registered throws `MissingProvider`. Both messages name the provider the string was read as and, for a model id with a slash, its spelling after the current provider.
+
+## ModelOptionsMap
+
+```ts
+interface ModelOptionsMap {}
+type ModelOptionsFor<S> = /* the options type of selection S */;
+```
+
+`modelOptions` is typed by the `model` of an Agent or Session call or of `session.model.switch()`, or, on an Agent call without one, by the Agent's default (a Session call without one takes `JsonObject`, since the selected model can change): an adapter instance gives its own `options` type, a `"providerId/modelId"` string or a `ModelRef` whose `providerId` is a literal gives the provider's `ModelOptionsMap` entry, anything else (a bare `"modelId"`, an unknown provider) gives `JsonObject`. Every key is optional. Provider packages declare their entry; `@beavory/openai` declares `openai`:
+
+```ts
+declare module "@beavory/core" {
+  interface ModelOptionsMap {
+    echo: { temperature?: number };
+  }
+}
+```
+
+The types do not change runtime checks: the adapter still validates the options it receives.
 
 ## ModelAdapter
 
@@ -81,9 +110,9 @@ Names a model without credentials. Wherever Tessar takes a model (`ModelSelectio
 | --- | --- | --- |
 | `ref` (required) | `ModelRef` | The model this adapter calls. |
 | `connection` | `ModelConnectionDescriptor` | The connection, without secrets. |
-| `options` | `object` | Default request options, such as temperature. Must be JSON data; Tessar snapshots them with `snapshotModelOptions()`. |
+| `options` | `object` | Default request options, such as temperature. Must be JSON data; Beavory snapshots them with `snapshotModelOptions()`. |
 | `validate(request)` (required) | `void` | Throws if this adapter cannot serve `request`, for example for another provider. Called before the request is sent. |
-| `stream(request, context)` (required) | `AsyncIterable<ModelChunk>` | Calls the model and yields [chunks](#modelchunk). Throw on failure; Tessar marks the error with `source: "provider"`. |
+| `stream(request, context)` (required) | `AsyncIterable<ModelChunk>` | Calls the model and yields [chunks](#modelchunk). Throw on failure; Beavory marks the error with `source: "provider"`. |
 | `withModel(modelId)` | `ModelAdapter` | Same connection, another model. When the adapter is passed directly as the Agent's model, switching a Session to another model ID of the same provider needs it; without it the switch throws `UnsupportedModelSelection`. |
 | `effortOptions(level, options)` | `JsonObject` | Maps an effort level such as `"low"` to request options. Needed for `session.model.setEffort()`; without it that throws `UnsupportedOption`. |
 
@@ -98,6 +127,9 @@ An adapter passed as an Agent's `model` is registered as a provider for that Con
 | `messages` | `readonly MessageData[]` | Conversation messages. See [messages](/docs/reference/messages). |
 | `tools` | `readonly ToolDescription[]` | `{ name, description, inputSchema }`, with `inputSchema` as JSON Schema. |
 | `options` | `JsonObject` | Request options for this call, over the adapter's `options`. |
+| `output` | `ModelOutputFormat` | Optional. Present when the call has an `outputSchema`: `{ name, jsonSchema, strict? }`. Send it as the provider's native JSON Schema output so the final assistant text is JSON matching `jsonSchema`. Beavory sets `name` to `"output"` and never sets `strict`. The Agent loop's requests carry it; an auxiliary request made through `context.models` never gets the call's, and carries `output` only when the plugin sets it. A `context.prepare` hook that removes or changes it fails the execution with `ModelContextIncompatible`. |
+
+An adapter that cannot honor `output` throws `UnsupportedOption` from `validate()`. For a new execution with an `outputSchema`, Beavory calls `validate()` with the first request before the Thread is created, so `generate()` rejects with that error and nothing is stored.
 
 ### ModelCallContext
 
@@ -123,13 +155,14 @@ A stream sends part chunks while the answer arrives, then one `response` chunk w
 | `text.start`, `reasoning.start` | `startedAt`, `boundary` |
 | `text.delta`, `reasoning.delta` | `delta` |
 | `text.end`, `reasoning.end` | `startedAt`, `endedAt`, `boundary`, `status`, `text` |
-| `tool.call.start` | `startedAt`, `boundary`, `toolCallId?`, `name?` |
-| `tool.call.end` | `startedAt`, `endedAt`, `boundary`, `status`, and `toolCallId`, `name`, `arguments` when `status` is `"completed"` |
+| `tool.call.start` | `startedAt`, `boundary`, `toolCallId`, `toolName` |
+| `tool.call.end` | `startedAt`, `endedAt`, `boundary`, `status`, `toolCallId`, `toolName`, and `arguments` when `status` is `"completed"` |
 
 Rules, checked for every adapter; a violation throws `InvalidModelStream`:
 
 - Every chunk of one call uses the same `messageId`, equal to `response.message.id`.
 - Parts start in order: `partIndex` is 0 for the first part, 1 for the next, and so on. Each `partId` is used by one part only.
+- A `tool.call.start` carries both `toolCallId` and `toolName` (emit it once the adapter knows both), and `tool.call.end` repeats them.
 - A part's `end` repeats its `startedAt`. `boundary` is `"provider"` when the API reported the boundary and `"observed"` otherwise. `status` is `"completed"` or `"interrupted"`.
 - Every part ends before `response`. Nothing may follow `response`.
 
@@ -138,22 +171,22 @@ Rules, checked for every adapter; a violation throws `InvalidModelStream`:
 ## ModelProviderRegistration
 
 ```ts
-tessar.models.register(provider: ModelProviderRegistration): void
+beavory.models.register(provider: ModelProviderRegistration): void
 ```
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` (required) | `string` | Provider ID, matched against `ModelRef.providerId`. Unique per Controller. |
 | `create(modelId)` (required) | `ModelAdapter` | Creates an adapter for one model ID. |
-| `metadata` | `MetadataResolver` | Fetches profile data: `resolve(ref, { signal }) => Promise<ProfilePatch>`. |
-| `endpoint` | `string` | Endpoint identity, used to keep cached profiles of different endpoints apart. |
-| `metadataPartition` | `string` | Another key for separating cached profiles. |
-| `catalogModelRef(ref)` | `ModelRef \| null` | Maps a model to an entry of Tessar's bundled model catalog, or `null` for none. |
-| `catalogMappingVersion` | `number` | Required with `catalogModelRef`: a positive integer. Otherwise `InvalidConfiguration`. |
+| `metadata` | `MetadataResolver` | Fetches profile data: `resolve(ref, { signal }) => Promise<ProfilePatch>`. Used only when the adapter `create()` returns does not implement `Model`. |
+
+A model the Controller obtains by ID, such as `"openai/gpt-4.1"`, takes its profiles from the adapter `create()` returns when that adapter implements `Model`, as `OpenAIChat` does. Otherwise its profile is empty until `refreshProfile()` resolves it through `metadata`. Core holds no model data and never downloads profiles on its own.
 
 ## Model and ModelProfile
 
-`Model` is a model handle with a profile: `ref`, `profile()` and `refreshProfile({ signal? })`. Sessions return profiles in `session.model.info()` and `list()`.
+`Model` is a model handle with a profile: `ref`, `profile()`, `refreshProfile({ signal? })` and the optional `models()`. `profile()` and `models()` are synchronous and perform no I/O; `refreshProfile()` fetches newer data when the model has a source.
+
+`models()` returns the profiles of the models selectable on the same connection; each profile carries its own `providerId` and `modelId`. `session.model.list()` lists the selected model first, then the other models of its `models()`. A model without `models()` lists only itself. `session.model.info()` returns the selected model's `profile()`.
 
 | `ModelProfile` field | Type | Description |
 | --- | --- | --- |
@@ -164,23 +197,7 @@ tessar.models.register(provider: ModelProviderRegistration): void
 | `pricing` | `ModelPricing \| null` | Prices per million tokens: `input`, `output`, `cacheRead`, `cacheWrite`, `reasoning`, in `currency`. |
 | `metadata` | `ProfileMetadata` | `completeness`, `freshness`, `fetchedAt`, `sourceRevision` and `provenance` of each field. |
 
-`null` means unknown. `ProfilePatch` is a partial profile that a `MetadataResolver` returns; it is merged over catalog data.
-
-### ProfileResolver
-
-```ts
-new ProfileResolver()
-```
-
-Builds profiles for an adapter that implements `Model` itself, as `@tessar/openai` does. It starts from the bundled catalog, applies the provider's `metadata`, and caches each result for 24 hours, up to 1024 profiles.
-
-| Method | Returns | Description |
-| --- | --- | --- |
-| `current(ref, provider)` | `ModelProfile` | Cached or catalog profile, without I/O. Marked `stale` after 24 hours. |
-| `resolve(ref, provider, signal?)` | `Promise<ModelProfile>` | Fetches through `provider.metadata` and caches. A failed fetch returns the current profile marked `stale` or `unknown`. |
-| `needsRefresh(ref, provider)` | `boolean` | `true` when nothing is cached or the cache is older than 24 hours. |
-| `remove(provider)` | `void` | Drops cached profiles of a provider. |
-| `clear()` | `void` | Drops every cached profile. |
+`null` means unknown. `ProfilePatch` is a partial profile that a `MetadataResolver` returns; it is merged over the profile resolved before.
 
 ## Usage
 
@@ -188,7 +205,7 @@ Builds profiles for an adapter that implements `Model` itself, as `@tessar/opena
 
 | Helper | Description |
 | --- | --- |
-| `normalizeUsage(counts, providerDetails?)` | Builds a `ModelUsage` from partial counts. Missing counts become `null`; `totalTokens` is derived from input and output when missing. Negative or fractional counts throw `InvalidUsage`. |
+| `normalizeUsage(counts, providerDetails?)` | Builds a `ModelUsage` from partial counts. Missing counts become `null`; `totalTokens` is derived from input and output when missing. Negative or fractional counts throw `InvalidUsage`. Core re-validates every usage an adapter yields the same way before aggregating it, keeping its provenance for known counts. |
 | `aggregateUsage(attempts)` | Sums `{ id, usage }` attempts into a `UsageSummary`: per metric `knownTotal`, `knownAttempts`, `totalAttempts` and `coverage` (`complete`, `partial` or `unavailable`). |
 | `tokenMetrics` | The list of metric names (`TokenMetric`). |
 | `snapshotModelOptions(options)` | Copies request options as frozen JSON, dropping `undefined`. Functions, symbols, bigints and non-finite numbers throw `InvalidConfiguration`. |
@@ -199,4 +216,4 @@ Builds profiles for an adapter that implements `Model` itself, as `@tessar/opena
 - [Agent](/docs/reference/agent)
 - [Session](/docs/reference/session#model)
 - [Plugin](/docs/reference/plugin)
-- [Testing](/docs/reference/testing): `ScriptedProvider` is a ready-made adapter for tests.
+- [Testing](/docs/reference/testing): `MockModel` is a ready-made adapter for tests.

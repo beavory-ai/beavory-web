@@ -3,7 +3,7 @@ export const PLUGINS = [
     id: "workspace", title: "Workspace", plugin: "WorkspacePlugin",
     version: "0.3.0", category: "Tools",
     description: "Read and edit project files, apply patches and run shell commands.",
-    guide: "/docs/plugins/workspace-tools", extra: " @tessar/sandbox",
+    guide: "/docs/plugins/workspace-tools", extra: " @beavory/sandbox",
     icon: "M1 3h6v2h8v9H1zM3 7v5h10V7z",
   },
   {

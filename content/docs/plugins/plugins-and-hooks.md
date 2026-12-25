@@ -3,9 +3,9 @@ title: Plugins and hooks
 description: What a plugin is and what it can register, every hook point in a run with what it receives and what its return value does, how plugins combine, and how to block, rewrite or approve actions.
 ---
 
-A plugin adds behavior to every execution of a [Controller](/docs/controller) without changing the Agent: extra context in the instructions, a rule that blocks a tool, an approval step, a log line for every model call. It is an object with an `id` and a `setup(tessar)` method. In `setup()` it registers what it brings: tools, hooks, state, interruptions, model providers or a storage backend.
+A plugin adds behavior to every execution of a [Controller](/docs/controller) without changing the Agent: extra context in the instructions, a rule that blocks a tool, an approval step, a log line for every model call. It is an object with an `id` and a `setup(beavory)` method. In `setup()` it registers what it brings: tools, hooks, state, interruptions, model providers or a storage backend.
 
-A hook is a function Tessar calls at a named point in a run, such as just before a tool runs. Depending on the point, it can watch, change what passes through, or decide what happens next. Tessar keeps its core small and ships everything else this way: the logger, the storage backends, the workspace tools and Code Mode are all plugins built on the same API you use.
+A hook is a function Beavory calls at a named point in a run, such as just before a tool runs. Depending on the point, it can watch, change what passes through, or decide what happens next. Beavory keeps its core small and ships everything else this way: the logger, the storage backends, the workspace tools and Code Mode are all plugins built on the same API you use.
 
 ## Quickstart
 
@@ -14,11 +14,11 @@ This plugin adds the refund policy to the model's instructions and refuses refun
 ```ts
 // support-policy.ts
 import {
-  Agent, AssistantMessage, Controller, MessageCodec, buildInstruction, context, tool, ToolDecision,
+  Agent, Controller, buildInstruction, context, tool, ToolDecision,
   type Plugin, type PluginContext,
-} from "@tessar/core";
-import { createTool } from "@tessar/core/tool";
-import { ScriptedProvider } from "@tessar/core/testing";
+} from "@beavory/core";
+import { defineTool } from "@beavory/core/tool";
+import { MockModel } from "@beavory/core/testing";
 import { z } from "zod";
 
 const MAX_REFUND = 100;
@@ -26,9 +26,9 @@ const MAX_REFUND = 100;
 class SupportPolicyPlugin implements Plugin {
   readonly id = "support-policy";
 
-  setup(tessar: PluginContext): void {
+  setup(beavory: PluginContext): void {
     // Add a section to the instructions of every model request.
-    tessar.hook(context.prepare, event => ({
+    beavory.hook(context.prepare, event => ({
       ...event.payload,
       instructions: buildInstruction([
         ...event.payload.instructions.sections,
@@ -37,7 +37,7 @@ class SupportPolicyPlugin implements Plugin {
     }));
 
     // Decide before a tool runs.
-    tessar.hook(tool.before, event => {
+    beavory.hook(tool.before, event => {
       const { tool: called, arguments: args } = event.payload;
       if (called.name === "issue_refund" && Number(args.amount) > MAX_REFUND)
         return ToolDecision.deny(`Refunds over $${MAX_REFUND} need a manager. Nothing was refunded.`);
@@ -45,7 +45,7 @@ class SupportPolicyPlugin implements Plugin {
   }
 }
 
-const issueRefund = createTool({
+const issueRefund = defineTool({
   name: "issue_refund",
   description: "Refund an amount in dollars on an order.",
   inputSchema: z.object({ orderId: z.string(), amount: z.number() }),
@@ -53,15 +53,8 @@ const issueRefund = createTool({
 });
 
 // The scripted model asks for a $250 refund, then answers.
-const model = new ScriptedProvider([
-  {
-    response: {
-      message: MessageCodec.encode(new AssistantMessage([
-        { type: "tool-call", toolCallId: "call-1", name: "issue_refund", arguments: { orderId: "42", amount: 250 } },
-      ])),
-      finishReason: "tool_calls",
-    },
-  },
+const model = new MockModel([
+  { toolCalls: [{ name: "issue_refund", input: { orderId: "42", amount: 250 } }] },
   { text: "I can't refund $250 myself. I've asked a manager to look at order 42." },
 ]);
 
@@ -79,7 +72,7 @@ try {
 
   console.log(model.calls[0]!.instructions.sections.map(section => section.content));
   console.log(JSON.stringify(model.calls[1]!.messages.at(-1)!.content));
-  for (const message of result.output)
+  for (const message of result.messages)
     if (message.role === "assistant")
       for (const part of message.content)
         if (part.type === "text") console.log(part.text);
@@ -106,7 +99,7 @@ Here is what happened:
 3. The model asked for `issue_refund` with `amount: 250`. The `tool.before` hook returned a denial, so the tool never ran. The reason became the tool result, which is the last message of the second model request.
 4. The run went on: the model read the denial and answered the customer. `result.status` is `"completed"`.
 
-To use a real model, replace `ScriptedProvider` with a provider such as `OpenAIChat` from the [quick start](/docs/quick-start). The plugin does not change.
+To use a real model, replace `MockModel` with a provider such as `OpenAIChat` from the [quick start](/docs/quick-start). The plugin does not change.
 
 ## When to use a plugin
 
@@ -127,12 +120,12 @@ A plugin is not a security boundary. Its hooks run in your process with full acc
 A plugin is any object with a non-empty `id` and a `setup()` method. A class, as in the quickstart, is convenient when the plugin takes options; a plain object works as well:
 
 ```ts
-import { tool, ToolDecision, type Plugin } from "@tessar/core";
+import { tool, ToolDecision, type Plugin } from "@beavory/core";
 
 const readOnly: Plugin = {
   id: "read-only",
-  setup(tessar) {
-    tessar.hook(tool.before, event => {
+  setup(beavory) {
+    beavory.hook(tool.before, event => {
       if (event.payload.tool.name.startsWith("delete_"))
         return ToolDecision.deny("Deleting is turned off in this app.");
     });
@@ -146,17 +139,17 @@ There is no base class to extend. Pass instances in the Controller's `plugins` o
 
 `setup()` runs once per Controller, during `controller.initialize()`, in the order of the `plugins` array. It may be `async`: the next plugin waits for it. Everything it registers belongs to the plugin and is removed when the plugin is detached or the Controller is disposed.
 
-To release your own resources, such as a database pool or a timer, return a cleanup function from `setup()` or pass one to `tessar.defer()`:
+To release your own resources, such as a database pool or a timer, return a cleanup function from `setup()` or pass one to `beavory.defer()`:
 
 ```ts
-import type { Plugin, PluginContext } from "@tessar/core";
+import type { Plugin, PluginContext } from "@beavory/core";
 
 class HeartbeatPlugin implements Plugin {
   readonly id = "heartbeat";
 
-  setup(tessar: PluginContext): () => void {
+  setup(beavory: PluginContext): () => void {
     const timer = setInterval(() => console.log("alive"), 60_000);
-    tessar.defer(() => console.log("heartbeat stopped"));
+    beavory.defer(() => console.log("heartbeat stopped"));
     return () => clearInterval(timer);
   }
 }
@@ -168,44 +161,44 @@ class HeartbeatPlugin implements Plugin {
 
 ### What a plugin can register
 
-Everything goes through the `tessar` argument of `setup()`:
+Everything goes through the `beavory` argument of `setup()`:
 
 | Call | What it adds | Read more |
 | --- | --- | --- |
-| `tessar.tools.register(tool)` | A tool every execution can call, under `tool.name` | [Tools](/docs/tools) |
-| `tessar.hook(event, handler)` | A hook. Returns a function that removes it. | Below |
-| `tessar.interruptions.register(definition)` | A question a decision hook can ask a person | [Ask a person before a tool runs](#ask-a-person-before-a-tool-runs) |
-| `tessar.state.define(definition)` | JSON state saved with the conversation's checkpoints | [Keep state between turns](#keep-state-between-turns) |
-| `tessar.effects.register(definition)` | External work that runs at most once per key, even across restarts | [Run external work once](#run-external-work-once) |
-| `tessar.models.register(provider)` | A model provider the Agent or a hook can select | [Model provider](/docs/reference/model-provider) |
-| `tessar.storage.register(backend)` | The Controller's storage backend. Only one per Controller. | [Storage](/docs/integrations/storage) |
-| `tessar.storage.records` | Independent JSON records on that backend, outside conversation history | [Plugin reference](/docs/reference/plugin#storagerecords) |
-| `tessar.agent.register(agent)` | Another Agent the plugin owns, for example a subagent | [Plugin reference](/docs/reference/plugin#agentregister) |
-| `tessar.emit(event, payload)` | Dispatches an event, including your own custom events | [Custom events](/docs/reference/plugin#custom-events) |
-| `tessar.defer(cleanup)` | Work to run when the plugin is disposed | Above |
+| `beavory.tools.register(tool)` | A tool every execution can call, under `tool.name` | [Tools](/docs/tools) |
+| `beavory.hook(event, handler)` | A hook. Returns a function that removes it. | Below |
+| `beavory.interruptions.register(definition)` | A question a decision hook can ask a person | [Ask a person before a tool runs](#ask-a-person-before-a-tool-runs) |
+| `beavory.state.define(definition)` | JSON state saved with the conversation's checkpoints | [Keep state between turns](#keep-state-between-turns) |
+| `beavory.effects.register(definition)` | External work that runs at most once per key within a Thread, even across restarts | [Run external work once](#run-external-work-once) |
+| `beavory.models.register(provider)` | A model provider the Agent or a hook can select | [Model provider](/docs/reference/model-provider) |
+| `beavory.storage.register(backend)` | The Controller's storage backend. Only one per Controller. | [Storage](/docs/integrations/storage) |
+| `beavory.storage.records` | Independent JSON records on that backend, outside conversation history, typed by `defineRecord` definitions | [Plugin reference](/docs/reference/plugin#storagerecords) |
+| `beavory.agent.register(agent)` | Another Agent the plugin owns, for example a subagent | [Plugin reference](/docs/reference/plugin#agentregister) |
+| `beavory.emit(event, payload)` | Dispatches an event, including your own custom events | [Custom events](/docs/reference/plugin#custom-events) |
+| `beavory.defer(cleanup)` | Work to run when the plugin is disposed | Above |
 
 Every registration has a kind and an ID: the tool name, the interruption ID, the plugin ID and so on. Registering the same kind and ID twice, from one plugin or two, throws `RegistrationConflict`. The Agent's own tools count too, so a plugin cannot register a tool named like one of the Agent's. Prefix IDs with your plugin ID (`support-policy:limit`) to avoid clashes.
 
-A tool registered by a plugin reaches the model under its `name`, next to the Agent's tools, in every execution of the Controller. A registered Agent gets nothing from the parent: no hooks, history or tools. How it runs and what its results mean is up to the plugin; Tessar does not build delegation for you.
+A tool registered by a plugin reaches the model under its `name`, next to the Agent's tools, in every execution of the Controller. A registered Agent gets nothing from the parent: no hooks, history or tools. How it runs and what its results mean is up to the plugin; Beavory does not build delegation for you.
 
 ## How hooks work
 
 A hook handler receives two arguments: the event and a context. What it may return depends on the event's kind.
 
 ```ts
-tessar.hook(tool.before, (event, execution) => {
+beavory.hook(tool.before, (event, execution) => {
   event.type;            // "tool.before"
   event.payload;         // { tool, toolCallId, toolExecutionId, arguments }
   event.threadId;        // which conversation
   event.streamId;        // which execution
   execution.signal;      // aborted when the execution is cancelled
   execution.state;       // plugin state, see below
-  execution.context;     // the `context` passed to agent.generate(), if any
+  execution.context;     // the execution's validated `context`, or null
   return undefined;      // abstain: let the call go on
 });
 ```
 
-Event names are plain strings. Import them from `@tessar/core` in groups for autocomplete: `context`, `input`, `stream`, `turn`, `model`, `provider`, `message`, `tool`, `thread`, `session`, plus `ready`, `shutdown` and `diagnostic`. `tool.before === "tool.before"` and `thread.beforeDelete === "thread.before-delete"`.
+Event names are plain strings. Import them from `@beavory/core` in groups for autocomplete: `context`, `input`, `stream`, `turn`, `model`, `provider`, `message`, `tool`, `thread`, `session`, plus `ready`, `shutdown` and `diagnostic`. `tool.before === "tool.before"` and `thread.beforeDelete === "thread.before-delete"`.
 
 ### The four kinds of hooks
 
@@ -218,7 +211,7 @@ Event names are plain strings. Import them from `@tessar/core` in groups for aut
 
 Payloads are frozen. A transformation returns a new object, usually by spreading the old one: `({ ...event.payload, instructions })`.
 
-During a run, Tessar awaits every handler, notifications included. A notification that writes to a slow destination slows the run by that much on every event. Queue or batch slow work yourself, as a log shipper would.
+During a run, Beavory awaits every handler, notifications included. A notification that writes to a slow destination slows the run by that much on every event. Queue or batch slow work yourself, as a log shipper would.
 
 ### Hook points in a run
 
@@ -245,7 +238,7 @@ stream.before           allow, stop or suspend the whole execution
 stream.end
 ```
 
-When a model call fails, `model.error` and then `model.recover` run, and `model.recover` may retry. Session and Thread operations have their own gates: `session.model.before-change`, `session.thread.before-switch`, `thread.before-fork`, `thread.before-rename` and `thread.before-delete`. Every event, its payload and its context are listed in [Events and hooks](/docs/reference/events-and-hooks).
+When a model call fails, `model.error` and then `model.recover` run, and `model.recover` may retry. Session and Thread operations have their own gates: `session.model.before-change`, `session.thread.before-switch`, `thread.before-fork`, `thread.before-rename` and `thread.before-delete`. A fork runs `thread.prepare` with `{ id?, scope, metadata? }`, then `thread.started` for the new Thread and `thread.forked`; its `thread.prepare` may set `id` (when none was given) and `metadata`. The handler cannot tell a fork from a create, so `title`, `instructions` and `messages` it returns are dropped on a fork, which keeps its source's: a plugin that sets a default title at create does not break forks. A changed `scope` fails with `ThreadScopeMismatch`; a changed supplied `id` or any other key fails with `InvalidConfiguration`. Every event, its payload and its context are listed in [Events and hooks](/docs/reference/events-and-hooks).
 
 The hooks most plugins need:
 
@@ -273,13 +266,13 @@ The hooks most plugins need:
 Filter `tools` to take tools away from the model for a request. This plugin hides refunds from users on the free plan:
 
 ```ts
-import { context, type Plugin } from "@tessar/core";
+import { context, type Plugin } from "@beavory/core";
 
 const planTools: Plugin = {
   id: "plan-tools",
-  setup(tessar) {
-    tessar.hook(context.prepare, (event, execution) => {
-      const plan = (execution.context as { plan?: string } | undefined)?.plan;
+  setup(beavory) {
+    beavory.hook(context.prepare, (event, execution) => {
+      const plan = (execution.context as { plan?: string } | null)?.plan;
       if (plan !== "free") return;
       return { ...event.payload, tools: event.payload.tools.filter(tool => tool.name !== "issue_refund") };
     });
@@ -297,7 +290,9 @@ You can remove tools but not add them: a request that names a tool nobody regist
 const result = await agent.generate("Refund order 42.", { context: { plan: "free", userId: "u-7" } });
 ```
 
-Use it for facts your app knows and the model should not decide: the user's plan, their locale, a request ID. It is not stored with the conversation and is not available after a resume or recovery, where `execution.context` is `undefined`. Keep anything a resumed run needs in [plugin state](#keep-state-between-turns) instead.
+Use it for facts your app knows and the model should not decide: the user's plan, their locale, a request ID. Give the Agent a `contextSchema` (a Zod schema) to check it: an invalid value rejects the call with `InvalidData` before anything runs, and hooks see the parsed value, defaults included. Without a schema any plain JSON object is accepted, and `execution.context` is `null` when no context was passed.
+
+The context is saved in the checkpoint while the execution lives, so a resume or recovery, even in a new process, sees it without passing it again. Pass `context` to a continuation to replace it. It is not part of the conversation, but it is not transient either: every checkpoint the execution writes stores it, and they stay in the Thread's history (`listCheckpoints`, `getCheckpoint` and the HTTP checkpoint routes) until the Thread is deleted, and in the database until you `purge()` it. Only the `Terminal` checkpoint has `execution: null`. Do not put secrets in it. Hooks that run while the execution ends, such as `turn.end`, `tool.end` and `stream.end`, and `stream.error` handlers still see it.
 
 ### What context.prepare does not change
 
@@ -308,12 +303,12 @@ Use it for facts your app knows and the model should not decide: the user's plan
 `input.prepare` runs once when new input arrives, before it is stored and before the execution starts. Return one of the `InputDecision` helpers:
 
 ```ts
-import { AssistantMessage, MessageCodec, input, InputDecision, type Plugin } from "@tessar/core";
+import { AssistantMessage, MessageCodec, input, InputDecision, type Plugin } from "@beavory/core";
 
 const slashCommands: Plugin = {
   id: "slash-commands",
-  setup(tessar) {
-    tessar.hook(input.prepare, event => {
+  setup(beavory) {
+    beavory.hook(input.prepare, event => {
       const first = event.payload.messages[0]?.content[0];
       if (first?.type === "text" && first.text === "/help")
         return InputDecision.handled({
@@ -326,7 +321,7 @@ const slashCommands: Plugin = {
 
 - `InputDecision.handled({ output })` answers without calling the model. The execution completes with `output`, which is stored; the input itself is not.
 - `InputDecision.continue(messages)` replaces the input, for example to strip a prefix or attach metadata. What you return is what gets stored.
-- `InputDecision.reject(error)` refuses the input. `agent.generate()` throws the error, built from the `ErrorInfo` you pass (use `errorInfo(new TessarError(code, message, { source: "application" }))`), and nothing is stored.
+- `InputDecision.reject(error)` refuses the input. `agent.generate()` throws the error, built from the `ErrorInfo` you pass (use `errorInfo(new BeavoryError(code, message, { source: "application" }))`), and nothing is stored.
 - Returning nothing keeps the input unchanged.
 
 ## Block or change a tool call
@@ -338,14 +333,14 @@ Each tool call passes three hooks: `tool.prepare` may rewrite its arguments, `to
 The payload is `{ tool, toolCallId, toolExecutionId, arguments }`. Return a copy with new `arguments` to change what the tool receives:
 
 ```ts
-import { tool, type Plugin } from "@tessar/core";
+import { tool, type Plugin } from "@beavory/core";
 
 const MAX_PAGE_SIZE = 50;
 
 const pageLimit: Plugin = {
   id: "page-limit",
-  setup(tessar) {
-    tessar.hook(tool.prepare, event => {
+  setup(beavory) {
+    beavory.hook(tool.prepare, event => {
       const limit = Number(event.payload.arguments.limit);
       if (event.payload.tool.name !== "search_orders" || !(limit > MAX_PAGE_SIZE)) return;
       return { ...event.payload, arguments: { ...event.payload.arguments, limit: MAX_PAGE_SIZE } };
@@ -365,21 +360,21 @@ The new arguments are stored on the call, then checked against the tool's `input
 | Nothing, or `ToolDecision.allow()` | The call runs, unless another handler decides otherwise. |
 | `ToolDecision.deny(reason)` | The call is skipped. The model gets `reason` as the tool result and the run continues. `tool.start` does not fire; `tool.end` fires with `status: "denied"`. |
 | `ToolDecision.stop(reason)` | The whole execution ends with status `"stopped"`. `stream.end` carries `reason`; open tool calls are closed with an `Execution stopped` result. |
-| `execution.suspend(definition, payload)` | The execution pauses until a person answers. See the next section. |
+| `execution.suspend(definition, payload?)` | The execution pauses until a person answers. Pass a payload only when the definition has a `payloadSchema`. See the next section. |
 
-Write the `deny` reason for the model, not for a log: it reads it and decides what to say next. Say what happened and what it may do instead, as the quickstart does. `agent.generate()` returns the status but not the stop reason; read the reason from the `stream.end` event when you stream.
+Write the `deny` reason for the model, not for a log: it reads it and decides what to say next. Say what happened and what it may do instead, as the quickstart does. After a `stop`, `agent.generate()` resolves with `status: "stopped"` and the reason in `result.reason`; `stream.end` carries the same outcome when you stream.
 
 ### Rewrite results with tool.result
 
 `tool.result` receives the tool message that will be stored and sent to the model. Return a new one to redact or shorten it:
 
 ```ts
-import { tool, type Plugin } from "@tessar/core";
+import { tool, type Plugin } from "@beavory/core";
 
 const redactEmails: Plugin = {
   id: "redact-emails",
-  setup(tessar) {
-    tessar.hook(tool.result, event => ({
+  setup(beavory) {
+    beavory.hook(tool.result, event => ({
       ...event.payload,
       content: event.payload.content.map(part =>
         part.type === "text" ? { ...part, text: part.text.replace(/\S+@\S+/g, "[email]") } : part),
@@ -397,7 +392,7 @@ To only observe results, use the `tool.end` notification. It carries `status` (`
 Instead of refusing, a decision hook can pause the run until a person answers. Define an interruption that says what you ask and what answer you expect, register it, and return `execution.suspend()` from the hook:
 
 ```ts
-import { defineInterruption, tool, ToolDecision, type Plugin, type PluginContext } from "@tessar/core";
+import { defineInterruption, tool, ToolDecision, type Plugin, type PluginContext } from "@beavory/core";
 import { z } from "zod";
 
 const MAX_REFUND = 100;
@@ -415,9 +410,9 @@ const RefundApproval = defineInterruption({
 class RefundApprovalPlugin implements Plugin {
   readonly id = "refund-approval";
 
-  setup(tessar: PluginContext): void {
-    tessar.interruptions.register(RefundApproval);
-    tessar.hook(tool.before, (event, execution) => {
+  setup(beavory: PluginContext): void {
+    beavory.interruptions.register(RefundApproval);
+    beavory.hook(tool.before, (event, execution) => {
       const { tool: called, arguments: args } = event.payload;
       if (called.name !== "issue_refund" || Number(args.amount) <= MAX_REFUND) return;
       return execution.suspend(RefundApproval, { orderId: String(args.orderId), amount: Number(args.amount) });
@@ -430,13 +425,9 @@ Then answer it from your app:
 
 ```ts
 const outcome = await agent.generate("Please refund $250 on order 42.");
-if (outcome.status === "suspended" && outcome.interrupt) {
+if (outcome.status === "suspended" && outcome.interrupt?.definitionId === "refund-approval:confirm") {
   console.log(outcome.interrupt.payload); // { orderId: "42", amount: 250 }
-  for await (const event of agent.resume({
-    threadId: outcome.threadId,
-    interruptId: outcome.interrupt.id,
-    value: { approved: true },
-  })) {
+  for await (const event of agent.stream({ resume: { interrupt: outcome.interrupt, value: { approved: true } } })) {
     if (event.type === "stream.end") console.log(event.payload.status); // "completed"
   }
 }
@@ -444,18 +435,38 @@ if (outcome.status === "suspended" && outcome.interrupt) {
 
 What happens:
 
-1. `suspend()` checks the payload against `payloadSchema` and saves a pending interrupt with it. The interrupt also carries `responseSchema` as JSON Schema, so a client can build a form without knowing your plugin. The execution ends with status `"suspended"` and nothing has run.
-2. `resume()` checks the answer against `responseSchema` and passes it to `resolve`, which turns it into the decision the hook would have returned. Here, `allow` runs the refund and `deny` gives the model the reason.
+1. `suspend()` checks the payload against `payloadSchema` and saves a pending interrupt with it (without `payloadSchema` the payload is `null` and `suspend(definition)` takes none). The interrupt also carries `responseJsonSchema`, the JSON Schema of the answer, so a client can build a form without knowing your plugin. The execution ends with status `"suspended"` and nothing has run.
+2. `{ resume }` checks the answer against `responseSchema` and passes it to `resolve`, which turns it into the decision the hook would have returned. Here, `allow` runs the refund and `deny` gives the model the reason.
 3. The decision chain continues with the next handler. The handler that suspended does not run again for this call.
 
 Things to know:
 
-- In a Session, answer with `session.resume({ interruptId, value })`. An answer that fails `responseSchema` is rejected with `InvalidResumeResponse` and the interrupt stays pending, so the person can try again. Answering twice throws `AlreadyResumed`.
-- `resolve` must be deterministic and must not return `suspend`; a `resolve` that throws rejects the answer with `InvalidResumeResponse`.
+- In a Session, answer with `session.resume({ interrupt, value })`. An answer that fails `responseSchema` is rejected with `InvalidData` and the interrupt stays pending, so the person can try again. Answering twice throws `AlreadyResumed`.
+- `resolve` must be deterministic and must not return `suspend`; a `resolve` that throws rejects the answer with `InvalidData`.
 - Pending interrupts survive a restart when the Controller has persistent [storage](/docs/integrations/storage). Keep the interruption's `id` and `version`, and the plugin's `id`, unchanged while interrupts are pending; resuming under another version fails with `ResumeIncompatible`.
 - `stream.before`, `turn.decision`, `model.select` and `model.recover` can suspend the same way.
 
-A tool can also pause itself with `context.suspend()` and a `resumeSchema`; see [Tools](/docs/tools). Ask in a hook when the rule is about tools you did not write or applies to many tools; ask in the tool when the question is part of what the tool does. [Example plugins](/docs/plugins/examples) has a ready-made `ToolApprovalPlugin` that guards any tools you name.
+A tool can also pause itself with `context.suspend()`, a `payloadSchema` and a `responseSchema`; see [Tools](/docs/tools). Ask in a hook when the rule is about tools you did not write or applies to many tools; ask in the tool when the question is part of what the tool does. [Example plugins](/docs/plugins/examples) has a ready-made `ToolApprovalPlugin` that guards any tools you name.
+
+### Type plugin tools and interruptions
+
+An Agent's types list its own tools; tools and interruptions that a plugin registers at run time are unknown to them. Declare them in core's `ToolMap` and `InterruptionMap`, and the capability kinds a plugin registers in `CapabilityMap`, in the plugin package beside their definitions, so every typed Agent of an application that imports the plugin lists them, and the application writes nothing:
+
+```ts
+declare module "@beavory/core" {
+  interface InterruptionMap {
+    "refund-approval:confirm": typeof RefundApproval; // the interruption's id
+  }
+  interface ToolMap {
+    lookup_order: typeof lookupOrder; // the name the plugin registers the tool under
+  }
+  interface CapabilityMap {
+    "order-index": OrderIndex; // the kind passed to beavory.registry.register
+  }
+}
+```
+
+An `InterruptionMap` entry adds a `kind: "decision"` member to `InterruptOf<typeof agent>`, typed from the definition's `payloadSchema` and `responseSchema`, so the example above narrows `outcome.interrupt` and checks the answer. Name capability kinds with your plugin's namespace (for example `myplugin.search`): core already declares `tool`, `state`, `agent` and `record`, and two packages declaring the same key conflict. A `CapabilityMap` entry types `beavory.registry.register(kind, id, value)` and the hooks' `context.registry.get(kind, id)` and `list(kind)` for that kind, with no type arguments; a kind without an entry is `unknown`, so narrow it yourself. A `ToolMap` entry adds the tool to the state's `tools` and the `tool.*` events, and to `InterruptOf` when it has a `responseSchema`. Declaration merging is global to a program: every typed Agent lists the entries, whether or not its Controller attaches the plugin, and two packages that declare the same key conflict at compile time. An interruption or tool without an entry still works at run time, but the Agent's types do not list it, so a typed Agent cannot answer it: declare an entry for each interruption your plugin can suspend with. A provider plugin declares the request options of its provider ID in `ModelOptionsMap` the same way, which types `modelOptions` for `"providerId/modelId"` selections ([ModelOptionsMap](/docs/reference/model-provider#modeloptionsmap)).
 
 ## Order between plugins
 
@@ -497,16 +508,16 @@ After every turn, `turn.decision` receives `{ turnId, hadTools }`. By default th
 When a model call fails, `model.recover` receives `{ attemptId, error }`. Return `{ decision: "retry" }` to call the model again, `{ decision: "deny" }` or nothing to let the error fail the execution:
 
 ```ts
-import { model, type Plugin } from "@tessar/core";
+import { model, type Plugin } from "@beavory/core";
 
 const MAX_RETRIES = 2;
 const HTTP_TOO_MANY_REQUESTS = 429;
 
 const retryRateLimits: Plugin = {
   id: "retry-rate-limits",
-  setup(tessar) {
+  setup(beavory) {
     const retries = new Map<string, number>();
-    tessar.hook(model.recover, event => {
+    beavory.hook(model.recover, event => {
       const { error } = event.payload;
       const count = (retries.get(event.streamId!) ?? 0) + 1;
       retries.set(event.streamId!, count);
@@ -517,7 +528,7 @@ const retryRateLimits: Plugin = {
 };
 ```
 
-Decide from `error.code`, `error.source` and `error.details` (for an HTTP error from the OpenAI SDK, `details.status` holds the status code); `error.retryable` is always `false` today. Every retry counts against `maxModelAttempts`. Wait before retrying yourself if the provider needs it.
+Decide from `error.code`, `error.source` and `error.details` (for an HTTP error from the OpenAI SDK, `details.status` holds the status code); `error.retryable` is `true` for an error with HTTP status 408, 429 or 500 and above, such as an OpenAI SDK error, and for an error that sets `retryable` itself (see [ErrorInfo](/docs/reference/errors#errorinfo)). Every retry counts against `maxModelAttempts`. Wait before retrying yourself if the provider needs it.
 
 ### Choose the model with model.select
 
@@ -528,20 +539,22 @@ Decide from `error.code`, `error.source` and `error.details` (for an HTTP error 
 Hooks are functions, so a variable in your plugin is shared by every conversation at once. For values that belong to one conversation, define plugin state in `setup()` and read and update it from execution hooks:
 
 ```ts
-import { tool, type Plugin, type PluginContext } from "@tessar/core";
+import { tool, type Plugin, type PluginContext } from "@beavory/core";
+import { z } from "zod";
 
 const MAX_REFUNDS_PER_CONVERSATION = 3;
 
 class RefundCounterPlugin implements Plugin {
   readonly id = "refund-counter";
 
-  setup(tessar: PluginContext): void {
-    const refunds = tessar.state.define({
+  setup(beavory: PluginContext): void {
+    const refunds = beavory.state.define({
       namespace: "refunds",
-      schemaVersion: 1,
+      version: 1,
+      schema: z.object({ count: z.number().int() }),
       initial: { count: 0 },
     });
-    tessar.hook(tool.before, (event, execution) => {
+    beavory.hook(tool.before, (event, execution) => {
       if (event.payload.tool.name !== "issue_refund") return;
       const { count } = execution.state.get(refunds);
       if (count >= MAX_REFUNDS_PER_CONVERSATION)
@@ -553,23 +566,23 @@ class RefundCounterPlugin implements Plugin {
 ```
 
 - State belongs to the Thread. Two refunds in one conversation see `count` 0, then 1. A new conversation, including each `agent.generate()` call without a Session, starts from `initial`.
-- It is saved with the Thread's checkpoints, so it rewinds and forks with the conversation. The value must be JSON.
+- It is saved with the Thread's checkpoints, so it rewinds and forks with the conversation. The `schema` gives the value its type; `update()` parses each value with it and stores the parsed value, which must be JSON. A value that does not match throws `InvalidData` (`details.target: "state"`).
 - It is available in transformation and decision hooks and in `turn.start`. Notifications and tools do not get it.
-- When you change the shape, raise `schemaVersion` and add `migrate` to read older data; without it, older data fails with `PluginStateIncompatible`.
+- When you change the shape, raise `version` and add `migrate` to read older data; without it, older data fails with `PluginStateIncompatible`. A schema changed without a new `version` makes reads of older data fail with `InvalidData`.
 
-[State and checkpoints](/docs/state-and-checkpoints) explains what is saved and when. For data that should not rewind with a conversation, such as an audit trail, use `tessar.storage.records`.
+[State and checkpoints](/docs/state-and-checkpoints) explains what is saved and when. For data that should not rewind with a conversation, such as an audit trail, use `beavory.storage.records`.
 
 ## Gate Session and Thread operations
 
 The operation gates are decision hooks for actions your app or a client takes outside a run: changing a Session's model, switching, forking, renaming or deleting a Thread. They accept `allow` and `deny`. A denial throws `OperationDenied` with your reason to the caller:
 
 ```ts
-import { thread, type Plugin } from "@tessar/core";
+import { thread, type Plugin } from "@beavory/core";
 
 const keepThreads: Plugin = {
   id: "keep-threads",
-  setup(tessar) {
-    tessar.hook(thread.beforeDelete, () => ({ decision: "deny", reason: "Threads are kept for audits." }));
+  setup(beavory) {
+    beavory.hook(thread.beforeDelete, () => ({ decision: "deny", reason: "Threads are kept for audits." }));
   },
 };
 // await session.thread.delete("t-1") → throws OperationDenied: Threads are kept for audits.
@@ -579,7 +592,7 @@ The context of these hooks has `session` or `thread`, and the payload says which
 
 ## Run external work once
 
-A tool or hook that charges a card or starts a deploy must not do it twice if the process restarts halfway. Register the work as an effect with `defineEffect()` and run it with `context.effects.execute(definition, input, { key })`. Tessar saves that it started, saves the result, and returns the saved result for the same key instead of running again. If it cannot know whether the work finished, it asks your `reconcile` function. The [Plugin reference](/docs/reference/plugin#effects) shows a complete deploy plugin.
+A tool or hook that charges a card or starts a deploy must not do it twice if the process restarts halfway. Register the work as an effect with `defineEffect()` and run it with `context.effects.execute(definition, input, { key })`. Beavory saves that it started, saves the result in the Thread's checkpoints, and returns the saved result for the same key instead of running again, in this stream or any later one on the same Thread. Keys are once per Thread: to avoid duplicates across Threads, pass `key` or `operationId` to the external service as its own idempotency key. If it cannot know whether the work finished, it asks your `reconcile` function. The [Plugin reference](/docs/reference/plugin#effects) shows a complete deploy plugin.
 
 ## Add and remove plugins while running
 
@@ -608,7 +621,7 @@ await controller.plugins.attach(readOnly);
 
 ## Test a plugin
 
-`ScriptedProvider` and `AgentHarness` from `@tessar/core/testing` run a Controller with a scripted model, as the quickstart does, so you can assert what the model received (`model.calls`) and what the run returned. See [Reference: Testing](/docs/reference/testing).
+Pass a `MockModel` from `@beavory/core/testing` as your Agent's model, as the example above does. It runs without an API key, so you can assert what the model received (`model.calls`) and what the run returned. See [Reference: Testing](/docs/reference/testing).
 
 ## Related
 

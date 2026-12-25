@@ -1,1 +1,1 @@
-export const GITHUB = "https://github.com/tessar-ai/tessar";
+export const GITHUB = "https://github.com/beavory-ai/beavory";

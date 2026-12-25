@@ -3,7 +3,7 @@ import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const GITHUB_BLOB = "https://github.com/tessar-ai/tessar/blob/main/";
+const GITHUB_BLOB = "https://github.com/beavory-ai/beavory/blob/main/";
 const DOCS_BASE = "/docs";
 const GUIDE_REPO_PREFIX = "examples/guide/";
 const DEFAULT_SOURCE = "../tessar/examples/guide";

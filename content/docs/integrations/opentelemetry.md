@@ -1,6 +1,6 @@
 ---
 title: OpenTelemetry
-description: Send Agent, turn, model and tool traces to Langfuse, Laminar or an OTLP collector with @tessar/opentelemetry.
+description: Send Agent, turn, model and tool traces to Langfuse, Laminar or an OTLP collector with @beavory/opentelemetry.
 ---
 
 Goal: record each Agent execution as a trace in an observability platform.
@@ -12,7 +12,7 @@ Prerequisites: an Agent from the [quick start](/docs/quick-start) and an account
 ## 1. Install
 
 ```sh
-npm install @tessar/core @tessar/openai @tessar/opentelemetry
+npm install @beavory/core @beavory/openai @beavory/opentelemetry
 ```
 
 ## 2. Attach the plugin
@@ -20,9 +20,9 @@ npm install @tessar/core @tessar/openai @tessar/opentelemetry
 Save as `tracing.ts`, and put provider and destination credentials in `.env`:
 
 ```ts
-import { Agent, Controller, text as textEvents } from "@tessar/core";
-import { OpenAIChat } from "@tessar/openai";
-import { OpenTelemetryPlugin, LangfuseAdapter } from "@tessar/opentelemetry";
+import { Agent, Controller, text as textEvents } from "@beavory/core";
+import { OpenAIChat } from "@beavory/openai";
+import { OpenTelemetryPlugin, LangfuseAdapter } from "@beavory/opentelemetry";
 
 const agent = new Agent({
   id: "assistant",
@@ -40,7 +40,7 @@ const controller = new Controller({
     adapters: [new LangfuseAdapter({
       publicKey: process.env.LANGFUSE_PUBLIC_KEY,
       secretKey: process.env.LANGFUSE_SECRET_KEY,
-      baseUrl: process.env.LANGFUSE_BASE_URL,
+      baseURL: process.env.LANGFUSE_BASE_URL,
     })],
   })],
 });
@@ -70,9 +70,9 @@ A new trace with an Agent root appears in your destination, with turn, model att
 Put one or more adapters in `adapters`. Several adapters receive identical trace and span IDs.
 
 ```ts
-import { OTLPAdapter, LangfuseAdapter, LaminarAdapter } from "@tessar/opentelemetry";
+import { OTLPAdapter, LangfuseAdapter, LaminarAdapter } from "@beavory/opentelemetry";
 
-new LangfuseAdapter({ baseUrl: "https://cloud.langfuse.com" }); // LANGFUSE_* keys
+new LangfuseAdapter({ baseURL: "https://cloud.langfuse.com" }); // LANGFUSE_* keys
 new LaminarAdapter(); // reads LMNR_PROJECT_API_KEY
 new OTLPAdapter({
   endpoint: process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT!, // include /v1/traces
@@ -121,9 +121,35 @@ await ask("What is my name?");
 
 ## What is exported
 
-Traces use `gen_ai.*` attributes (operation, provider, model, agent, conversation, token usage, tool definitions, messages) plus Tessar-specific JSON under `tessar.input` and `tessar.output`. Unknown token counts stay absent. Destinations compute cost from their own pricing. Export is best effort and never fails the Agent. The plugin uses its own tracer and does not replace the global OpenTelemetry provider.
+Traces use `gen_ai.*` attributes (operation, provider, model, agent, conversation, token usage, tool definitions, messages) plus Beavory-specific JSON under `beavory.input` and `beavory.output`. Unknown token counts stay absent. Destinations compute cost from their own pricing. Export is best effort and never fails the Agent. The plugin uses its own tracer and does not replace the global OpenTelemetry provider.
+
+The `beavory.*` keys are exported as `TRACE_ATTRIBUTE`, so a custom adapter reads them without retyping strings. Install `@opentelemetry/core` and `@opentelemetry/sdk-trace-base` for the exporter types:
+
+```ts
+import { ExportResultCode } from "@opentelemetry/core";
+import type { SpanExporter } from "@opentelemetry/sdk-trace-base";
+import { TRACE_ATTRIBUTE, type TraceAdapter } from "@beavory/opentelemetry";
+
+class ConsoleAdapter implements TraceAdapter {
+  createExporter(): SpanExporter {
+    return {
+      export(spans, done) {
+        for (const span of spans) {
+          const type = span.attributes[TRACE_ATTRIBUTE.OBSERVATION_TYPE];
+          const usage = span.attributes[TRACE_ATTRIBUTE.USAGE]; // JSON string
+          console.log(type, span.name, usage ?? "");
+        }
+        done({ code: ExportResultCode.SUCCESS });
+      },
+      async shutdown() {},
+    };
+  }
+}
+```
+
+Pass `new ConsoleAdapter()` in `adapters` like any other destination. Payload values (`INPUT`, `OUTPUT`, `USAGE`, `MODEL_PARAMETERS`, `INSTRUCTIONS` and each metadata key) are JSON strings. Metadata is one attribute per key under `TRACE_ATTRIBUTE.METADATA_PREFIX`, for example `beavory.metadata.sessionId`. The `gen_ai.*` keys follow the [GenAI conventions](https://opentelemetry.io/docs/specs/semconv/registry/attributes/gen-ai/) and are not re-exported.
 
 ## Next steps
 
-- The [package README](https://github.com/tessar-ai/tessar/blob/main/packages/opentelemetry/README.md) lists every constructor option and the migration from `@tessar/langfuse`.
+- The [package README](https://github.com/beavory-ai/beavory/blob/main/packages/opentelemetry/README.md) lists every constructor option.
 - References: [GenAI conventions](https://opentelemetry.io/docs/specs/semconv/registry/attributes/gen-ai/), [Langfuse OTLP](https://langfuse.com/integrations/native/opentelemetry), [Laminar](https://laminar.sh/article/opentelemetry-for-ai-agents).

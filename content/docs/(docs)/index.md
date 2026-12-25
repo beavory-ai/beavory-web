@@ -1,13 +1,13 @@
 ---
 title: Introduction
-description: What Tessar is, the building blocks (Agent, tools, Controller, Session, Thread, storage, plugins, graphs, server and client) and how they fit together, and a path through the guide.
+description: What Beavory is, the building blocks (Agent, tools, Controller, Session, Thread, storage, plugins, graphs, server and client) and how they fit together, and a path through the guide.
 ---
 
-Tessar is a TypeScript SDK for building agents: programs in which a model decides which of your functions to call, reads their results and keeps going until it can answer. You can run an agent from a script or a command-line tool, inside your own Node.js application, or behind an HTTP server that a browser calls.
+Beavory is a TypeScript SDK for building agents: programs in which a model decides which of your functions to call, reads their results and keeps going until it can answer. You can run an agent from a script or a command-line tool, inside your own Node.js application, or behind an HTTP server that a browser calls.
 
-The core package, `@tessar/core`, is small on purpose. It runs the agent loop, keeps messages and checkpoints, and calls hooks at each step of a run. Model providers, databases, tracing, workspace tools and the HTTP server are separate packages or plugins that you add when you need them. Each of these capabilities has a public interface, so when the built-in implementations do not fit, you can write your own.
+The core package, `@beavory/core`, is small on purpose. It runs the agent loop, keeps messages and checkpoints, and calls hooks at each step of a run. Model providers, databases, tracing, workspace tools and the HTTP server are separate packages or plugins that you add when you need them. Each of these capabilities has a public interface, so when the built-in implementations do not fit, you can write your own.
 
-Tessar is an early 0.x SDK, so APIs can change between releases.
+Beavory is an early 0.x SDK, so APIs can change between releases.
 
 ## Quickstart
 
@@ -15,12 +15,12 @@ This agent answers questions about orders by calling a tool you wrote:
 
 ```ts
 // agent.ts
-import { Agent } from "@tessar/core";
-import { createTool } from "@tessar/core/tool";
-import { OpenAIChat } from "@tessar/openai";
+import { Agent } from "@beavory/core";
+import { defineTool } from "@beavory/core/tool";
+import { OpenAIChat } from "@beavory/openai";
 import { z } from "zod";
 
-const getOrder = createTool({
+const getOrder = defineTool({
   name: "get_order",
   description: "Look up an order by its number.",
   inputSchema: z.object({ orderId: z.string() }),
@@ -38,8 +38,8 @@ const support = new Agent({
 });
 
 const result = await support.generate("Where is order 42?");
-console.log(result.status); // "completed"
-for (const message of result.output) {
+if (result.status !== "completed") throw new Error(result.error?.message ?? result.status);
+for (const message of result.messages) {
   for (const part of message.content) {
     if (part.type === "text") console.log(part.text); // "Order 42 has shipped and should arrive on Friday."
   }
@@ -50,36 +50,36 @@ for (const message of result.output) {
 
 Here is what happens when `generate()` runs:
 
-1. Tessar sends the instructions, the question and a description of each tool to the model. The model sees the tool under its key in `tools`, here `get_order`, with its `description` and a JSON Schema built from `inputSchema`.
-2. The model answers with a tool call: `get_order` with `{ "orderId": "42" }`. Tessar checks the arguments against `inputSchema`, runs `execute` and sends its return value back to the model as a tool message.
+1. Beavory sends the instructions, the question and a description of each tool to the model. The model sees the tool under its key in `tools`, here `get_order`, with its `description` and a JSON Schema built from `inputSchema`.
+2. The model answers with a tool call: `get_order` with `{ "orderId": "42" }`. Beavory checks the arguments against `inputSchema`, runs `execute` and sends its return value back to the model as a tool message.
 3. The model now has what it needs and answers in text. Because it asked for no more tools, the run ends with status `"completed"`.
 
-Each model request, together with the tools it asked for, is a **turn**. The whole run, from the question to the final answer, is an **execution**. `result.output` holds every message the execution produced, in order:
+Each model request, together with the tools it asked for, is a **turn**. The whole run, from the question to the final answer, is an **execution**. `result.messages` holds every message the execution produced, in order:
 
 ```ts
-// result.output →
+// result.messages →
 // [
-//   { role: "assistant", content: [{ type: "tool-call", toolCallId: "...", name: "get_order", arguments: { orderId: "42" } }] },
+//   { role: "assistant", content: [{ type: "tool-call", toolCallId: "...", toolName: "get_order", arguments: { orderId: "42" } }] },
 //   { role: "tool", content: [{ type: "data", data: { orderId: "42", status: "shipped", eta: "Friday" } }] },
 //   { role: "assistant", content: [{ type: "text", text: "Order 42 has shipped and should arrive on Friday." }] },
 // ]
 ```
 
-There is no single answer string on the result: read the text parts, as the loop above does. The input question is not part of `output`.
+There is no single answer string on the result: read the text parts, as the loop above does. The input question is not part of `messages`.
 
-## When to use Tessar
+## When to use Beavory
 
-Use Tessar when a model has to act, not only reply: call your functions, remember a conversation, wait for a person, or run as part of a larger workflow.
+Use Beavory when a model has to act, not only reply: call your functions, remember a conversation, wait for a person, or run as part of a larger workflow.
 
 | You need | Use |
 | --- | --- |
-| One model request with no tools and no history | Your provider's SDK directly. Tessar adds little here. |
-| A model that calls your functions until the task is done | A Tessar [Agent](/docs/agents) with [tools](/docs/tools) |
+| One model request with no tools and no history | Your provider's SDK directly. Beavory adds little here. |
+| A model that calls your functions until the task is done | A Beavory [Agent](/docs/agents) with [tools](/docs/tools) |
 | Conversations that continue, survive a restart or pause for an approval | The same Agent inside a [Controller](/docs/controller), with [Sessions](/docs/sessions-and-threads) and [storage](/docs/integrations/storage) |
 | Steps in an order you fix in code, such as research, then summarize, then approve | A [Graph](/docs/graph) whose nodes call Agents |
 | Agents that a browser, a mobile app or another service calls | The [server](/docs/server) and the [client](/docs/client) |
 
-Tessar does not decide how your agents work together. It runs one Agent per execution; if one agent should hand work to another, write that in your own code, for example a tool whose `execute` calls a second Agent.
+Beavory does not decide how your agents work together. It runs one Agent per execution; if one agent should hand work to another, write that in your own code, for example a tool whose `execute` calls a second Agent.
 
 ## The building blocks
 
@@ -91,7 +91,7 @@ Controller    owns one Agent; adds plugins and a storage backend; creates Sessio
   Session     one conversation: queues your messages and streams the answers
     Thread    the conversation's history: messages, checkpoints, execution records
 Graph         a workflow whose nodes call Agents or plain code
-Tessar        a runtime that serves Agents, Controllers and Graphs over HTTP
+Beavory        a runtime that serves Agents, Controllers and Graphs over HTTP
 ```
 
 ### Agent
@@ -103,11 +103,11 @@ An `Agent` holds a model, instructions and tools, and runs executions with `gene
 - **Its `id` must be unique in the process.** A second Agent with the same `id` throws `RegistrationConflict`. The ID also names the Agent in storage and on the server.
 - **Limits stop runaway runs.** By default an execution stops after 32 turns, 128 tool calls or 64 model attempts, and ends with status `"stopped"`. See [Control executions](/docs/executions).
 
-The model is any object that implements `ModelAdapter`. `@tessar/openai` provides `OpenAIChat` for the OpenAI Responses and Chat Completions APIs and for compatible endpoints; for another API, implement the interface yourself (see [Model providers](/docs/reference/model-provider)).
+The model is any object that implements `ModelAdapter`. `@beavory/openai` provides `OpenAIChat` for the OpenAI Responses and Chat Completions APIs and for compatible endpoints; for another API, implement the interface yourself (see [Model providers](/docs/reference/model-provider)).
 
 ### Tools
 
-A tool is a function the model can ask to call. `createTool()` from `@tessar/core/tool` takes a `name`, a `description` the model reads to decide when to call it, a zod `inputSchema` and an `execute` function. Optional fields add an `outputSchema`, and a `resumeSchema` with `resume` for tools that wait for a person.
+A tool is a function the model can ask to call. `defineTool()` from `@beavory/core/tool` takes a `name`, a `description` the model reads to decide when to call it, a zod `inputSchema` and an `execute` function. Optional fields add an `outputSchema`, and a `responseSchema` with `resume` for tools that wait for a person.
 
 When the model's arguments do not match `inputSchema`, `execute` does not run. The model gets the validation error as the tool result and can try again. When `execute` throws, the model gets `Tool failed: <message>` and the run continues, so a failing tool does not fail the execution. [Tools](/docs/tools) covers results, errors and approvals.
 
@@ -116,8 +116,8 @@ When the model's arguments do not match `inputSchema`, `execute` does not run. T
 A conversation that remembers what was said needs somewhere to keep it. A `Controller` is that runtime: it owns one Agent, starts your plugins and chooses the storage backend. A `Session`, created by the Controller, is one conversation, such as a chat tab or a support ticket. Its history lives in a `Thread`.
 
 ```ts
-import { Agent, Controller, stream, text } from "@tessar/core";
-import { OpenAIChat } from "@tessar/openai";
+import { Agent, Controller, stream, text } from "@beavory/core";
+import { OpenAIChat } from "@beavory/openai";
 
 const agent = new Agent({
   id: "assistant",
@@ -144,7 +144,7 @@ try {
 - `initialize()` starts plugins and opens storage. Every other Controller method throws `ControllerNotReady` until it resolves. `dispose()` closes the Sessions, shuts down the Agent and disposes the plugins.
 - `followUp()` resolves when your message is queued, not when the model answers. The answer arrives as events on `session.subscribe()`. Messages sent while the model is still answering wait in the Session's queue.
 - `threadId` creates a Thread with that ID and selects it. Every message to this Session continues that history, so the next question can refer to Alex by name.
-- A Thread also keeps a **checkpoint** after each step: the state the execution needs to continue. That is what lets a run pause for a person and resume later, even in another process. See [State and checkpoints](/docs/state-and-checkpoints).
+- A Thread also keeps **checkpoints**, written at the points where an execution must be able to continue. That is what lets a run pause for a person and resume later, even in another process. See [State and checkpoints](/docs/state-and-checkpoints).
 
 Once an Agent belongs to a Controller, its direct `generate()` and `stream()` calls also use the Controller's plugins and storage, so initialize the Controller before you call the Agent.
 
@@ -153,7 +153,7 @@ Once an Agent belongs to a Controller, its direct `generate()` and `stream()` ca
 Without a storage plugin, a Controller keeps everything in memory and loses it when the process exits. A storage plugin moves it to a database: Threads, messages, checkpoints, Sessions, and execution records (streams, turns, model attempts and tool executions) that you can query later.
 
 ```ts
-import { LibsqlStoragePlugin } from "@tessar/libsql";
+import { LibsqlStoragePlugin } from "@beavory/libsql";
 import Database from "libsql";
 
 const database = new Database("./state.db");
@@ -162,36 +162,37 @@ const storage = new LibsqlStoragePlugin({ database });
 // After controller.dispose(): database.close()
 ```
 
-Tessar ships backends for libSQL (SQLite), PostgreSQL and MongoDB. You create the database connection and pass it in; Tessar never opens or closes it for you. Register one storage backend per Controller. The same packages also provide a vector store for [RAG](/docs/rag) and a run store for graphs. See [Storage](/docs/integrations/storage).
+Beavory ships backends for libSQL (SQLite), PostgreSQL and MongoDB. You create the database connection and pass it in; Beavory never opens or closes it for you. Register one storage backend per Controller. The same packages also provide a vector store for [RAG](/docs/rag) and a run store for graphs. See [Storage](/docs/integrations/storage).
 
 ### Plugins and hooks
 
-A plugin adds behavior to every execution of a Controller without changing the Agent. It is an object with an `id` and a `setup(tessar)` method, in which it registers tools, hooks, storage or model providers:
+A plugin adds behavior to every execution of a Controller without changing the Agent. It is an object with an `id` and a `setup(beavory)` method, in which it registers tools, hooks, storage or model providers:
 
 ```ts
-import { tool, type Plugin, type PluginContext } from "@tessar/core";
+import { tool, type Plugin, type PluginContext } from "@beavory/core";
 
 export class ToolLogPlugin implements Plugin {
   readonly id = "tool-log";
 
-  setup(tessar: PluginContext): void {
-    tessar.hook(tool.start, event => {
-      console.log(`calling ${event.payload.name}`, event.payload.arguments);
+  setup(beavory: PluginContext): void {
+    beavory.hook(tool.start, event => {
+      console.log(`calling ${event.payload.toolName}`, event.payload.arguments);
     });
   }
 }
 ```
 
-A hook is a function Tessar calls at a named point of a run. Depending on the point, it watches (`tool.start`), changes what passes through (`context.prepare` can add to the instructions of every model request) or decides what happens next (`tool.before` can skip a tool call or stop the run). The logger, the storage backends, OpenTelemetry tracing, workspace tools and Code Mode are all plugins. See [Plugins and hooks](/docs/plugins/plugins-and-hooks).
+A hook is a function Beavory calls at a named point of a run. Depending on the point, it watches (`tool.start`), changes what passes through (`context.prepare` can add to the instructions of every model request) or decides what happens next (`tool.before` can skip a tool call or stop the run). The logger, the storage backends, OpenTelemetry tracing, workspace tools and Code Mode are all plugins. See [Plugins and hooks](/docs/plugins/plugins-and-hooks).
 
 ### Graphs
 
-An Agent decides its own steps. When you want to fix the order yourself, use `@tessar/graph`: a graph is a set of nodes that share one typed state, joined by edges that decide what runs next. A node can call an Agent, run plain code or pause until a person answers.
+An Agent decides its own steps. When you want to fix the order yourself, use `@beavory/graph`: a graph is a set of nodes that share one typed state, joined by edges that decide what runs next. A node can call an Agent, run plain code or pause until a person answers.
 
 ```ts
-import { END, Graph, last } from "@tessar/graph";
+import { END, Graph, last } from "@beavory/graph";
+import { z } from "zod";
 
-export const report = new Graph({ id: "report", state: { topic: last<string>(), summary: last<string>() } })
+export const report = new Graph({ id: "report", state: { topic: last(z.string()), summary: last(z.string().optional()) } })
   .node("research", state => ({ summary: `Notes about ${state.topic}` }))
   .edge("research", END)
   .start("research");
@@ -200,33 +201,33 @@ const done = await report.run({ topic: "solid-state batteries" });
 console.log(done.status); // "completed"
 ```
 
-A graph needs no Controller or Session. Runs can be saved in a graph store after every step, so a paused run can be resumed later, from your code, over HTTP or with `tessar graph resume`. See [Graphs](/docs/graph).
+A graph needs no Controller or Session. Runs can be saved in a graph store after every step, so a paused run can be resumed later, from your code, over HTTP or with `beavory graph resume`. See [Graphs](/docs/graph).
 
 ### Server and client
 
-`@tessar/server` serves what you register over HTTP, with JSON routes, server-sent events (SSE) for streaming and an OpenAPI document:
+`@beavory/server` serves what you register over HTTP, with JSON routes, server-sent events (SSE) for streaming and an OpenAPI document:
 
 ```ts
-import { Tessar } from "@tessar/server";
-import { Agent } from "@tessar/core";
-import { OpenAIChat } from "@tessar/openai";
+import { Beavory } from "@beavory/server";
+import { Agent } from "@beavory/core";
+import { OpenAIChat } from "@beavory/openai";
 
 const support = new Agent({
   id: "support",
   model: new OpenAIChat({ apiKey: process.env.OPENAI_API_KEY!, model: process.env.OPENAI_MODEL! }),
 });
-const tessar = new Tessar({ agents: [support] });
-const server = await tessar.listen(); // http://127.0.0.1:4117 by default
+const beavory = new Beavory({ agents: [support] });
+const server = await beavory.listen(); // http://127.0.0.1:4117 by default
 ```
 
-`new Tessar()` only registers. It does not open a port until you call `listen()`, and it never creates Controllers or Sessions: register a Controller with `controllers: [...]` to serve Sessions. Every route is open until you add [authentication](/docs/server/auth). You can also mount the same routes in an Express, Fastify or Hono app. On the other side, `@tessar/client` is a typed client for browsers and Node.js. See [Server](/docs/server) and [Client](/docs/client).
+`new Beavory()` only registers. It does not open a port until you call `listen()`, and it never creates Controllers or Sessions: register a Controller with `controllers: [...]` to serve Sessions. Every route is open until you add [authentication](/docs/server/auth). You can also mount the same routes in an Express, Fastify or Hono app. On the other side, `@beavory/client` is a typed client for browsers and Node.js. See [Server](/docs/server) and [Client](/docs/client).
 
 ### RAG and TypeSafe
 
 Two packages solve problems next to the agent loop:
 
-- `@tessar/rag` reads documents (PDF, Word, HTML, Markdown, CSV and Excel files) and splits them into chunks. A vector store from a database package embeds and searches them, and you give the results to the model, usually through a tool. See [RAG](/docs/rag).
-- `@tessar/typesafe` asks typed questions about your data and returns probabilities instead of free text, for decisions your code branches on: routing a ticket, checking a tool call against a policy. See [TypeSafe](/docs/typesafe).
+- `@beavory/rag` reads documents (PDF, Word, HTML, Markdown, CSV and Excel files) and splits them into chunks. A vector store from a database package embeds and searches them, and you give the results to the model, usually through a tool. See [RAG](/docs/rag).
+- `@beavory/typesafe` asks typed questions about your data and returns probabilities instead of free text, for decisions your code branches on: routing a ticket, checking a tool call against a policy. See [TypeSafe](/docs/typesafe).
 
 ## How an execution runs
 
@@ -240,7 +241,7 @@ turn.start      model.start  text.start  text.delta …  text.end  model.end   t
 stream.end
 ```
 
-The first turn ends with a tool call, so Tessar runs the tool and starts a second turn with the result. The second turn ends with text and no tool call, so the execution ends. Between the steps, Tessar commits a checkpoint (`checkpoint.committed`), which is why a stored execution can continue after a crash or a pause. [Streaming](/docs/streaming) explains each event and how to render them; [Events and hooks](/docs/reference/events-and-hooks) lists them all.
+The first turn ends with a tool call, so Beavory runs the tool and starts a second turn with the result. The second turn ends with text and no tool call, so the execution ends. In a [Controller](/docs/controller), Beavory commits a checkpoint (`checkpoint.committed`) between the steps, which is why a stored execution can continue after a crash. An Agent on its own keeps the steps in memory and commits a checkpoint only when it pauses. [Streaming](/docs/streaming) explains each event and how to render them; [Events and hooks](/docs/reference/events-and-hooks) lists them all.
 
 An execution ends with one of these statuses on `stream.end` and on the `generate()` result:
 
@@ -249,17 +250,20 @@ An execution ends with one of these statuses on `stream.end` and on the `generat
 | `completed` | The model gave a final answer. |
 | `stopped` | A limit or a hook ended the run early. `reason` says why, for example `MaxTurns`. |
 | `suspended` | A tool or hook is waiting for an answer, such as a person's approval. Resume it with that answer. |
-| `failed` | Something broke, such as the model request. `error` has the details. `generate()` throws when the model request fails. |
-| `cancelled` | The run was aborted, for example through the `signal` option. `generate()` throws the abort error instead of returning. |
+| `failed` | Something broke, such as the model request. `error` has the details. |
+| `cancelled` | The run was aborted, for example through the `signal` option. |
+| `interrupted` | A tool was running when the execution stopped, so its outcome is unknown. Recover it, or in a Session recover or abort it. |
+
+`generate()` resolves with every one of these; it throws only when nothing ran or the outcome couldn't be recorded, so check `result.status`.
 
 ## Who owns what
 
-Tessar never creates runtime objects behind your back. Knowing who creates and closes each one avoids most lifecycle bugs:
+Beavory never creates runtime objects behind your back. Knowing who creates and closes each one avoids most lifecycle bugs:
 
 - **You create Agents, Controllers and Sessions.** Creating an Agent does not create a Controller, and registering `agents` on the server does not either.
 - **A Controller owns exactly one Agent.** Use one Controller per Agent and keep it for the life of the process. Create a Session per conversation.
 - **You own database connections.** Open them before the Controller, pass them to the storage plugin, and close them after `controller.dispose()`.
-- **Plugins clean up what they create.** A plugin releases its own resources with `tessar.defer()` or a cleanup function returned from `setup()`. A connection you pass into a plugin stays yours.
+- **Plugins clean up what they create.** A plugin releases its own resources with `beavory.defer()` or a cleanup function returned from `setup()`. A connection you pass into a plugin stays yours.
 - **The server exposes what you register.** It does not orchestrate agents, add access rules or create Sessions on its own. Deciding who may call what is your application's job.
 
 ## Choosing where to start

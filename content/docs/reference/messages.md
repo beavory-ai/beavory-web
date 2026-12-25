@@ -3,12 +3,12 @@ title: Messages
 description: Message classes, content parts and MessageCodec, the JSON form used for input, history and storage.
 ---
 
-Tessar messages are immutable objects with a role, content parts and optional metadata. `HumanMessage`, `SystemMessage`, `AssistantMessage` and `ToolMessage` extend the abstract `Message` class. Every `Message` also satisfies `MessageData`, the plain JSON form used for input, history and storage.
+Beavory messages are immutable objects with a role, content parts and optional metadata. `HumanMessage`, `SystemMessage`, `AssistantMessage` and `ToolMessage` extend the abstract `Message` class. Every `Message` also satisfies `MessageData`, the plain JSON form used for input, history and storage.
 
 ## Usage example
 
 ```ts
-import { AssistantMessage, HumanMessage, MessageCodec } from "@tessar/core";
+import { AssistantMessage, HumanMessage, MessageCodec } from "@beavory/core";
 
 const question = new HumanMessage([
   { type: "text", text: "What is in this image?" },
@@ -34,7 +34,7 @@ new AssistantMessage(content: string | readonly ContentPart[], options?: Message
 new ToolMessage(content: string | readonly ContentPart[], options?: MessageOptions & { toolCallId?: string })
 ```
 
-A string becomes one `text` part. Content is validated and frozen; an invalid part throws `InvalidMessage`.
+A string becomes one `text` part. Content is validated and frozen; an invalid part, an empty `id` or an empty `toolCallId` throws `InvalidMessage`.
 
 ### MessageOptions
 
@@ -46,7 +46,7 @@ A string becomes one `text` part. Content is validated and frozen; an invalid pa
 
 ### ToolMessage
 
-A tool result. `toolCallId` links it to the `tool-call` part it answers. A tool's `execute` leaves it unset; Tessar binds it. A `ToolMessage` in agent input or history needs a `toolCallId`.
+A tool result. `toolCallId` links it to the `tool-call` part it answers. A tool's `execute` leaves it unset; Beavory binds it. A `ToolMessage` in agent input or history needs a `toolCallId`.
 
 ## Message properties
 
@@ -70,7 +70,7 @@ Use `instanceof` to tell classes apart, or check `role` on `MessageData`.
 | --- | --- | --- |
 | `"text"` | `text: string` | Plain text. |
 | `"reasoning"` | `text: string`, `providerState?: JsonValue` | Model reasoning, as exposed by the provider. |
-| `"tool-call"` | `toolCallId: string`, `name: string`, `arguments: JsonObject` | A tool call requested by the model. |
+| `"tool-call"` | `toolCallId: string`, `toolName: string`, `arguments: JsonObject` | A tool call requested by the model. |
 | `"image"`, `"audio"`, `"file"` | `mediaType: string`, `data: string` | Media. `data` is a string such as base64 content. |
 | `"data"` | `data: JsonValue` | Structured JSON, used for JSON tool results. |
 
@@ -90,7 +90,7 @@ interface MessageData {
 }
 ```
 
-Agent input, `GenerateOutcome.output` and `RuntimeState` messages use `MessageData`. `thread.getHistory()` returns `Message` instances.
+Agent input, `StreamOutcome.messages` and `RuntimeState` messages use `MessageData`. `thread.getHistory()` returns `Message` instances.
 
 ## MessageCodec
 
@@ -99,11 +99,11 @@ MessageCodec.encode(message: Message): MessageData
 MessageCodec.decode(data: unknown): Message
 ```
 
-`encode` returns a frozen plain object without undefined fields. `decode` validates JSON and returns the matching class. It throws `SchemaIncompatible` for a `schemaVersion` other than `1` and `InvalidMessage` for an unknown role, invalid content or a tool message without `toolCallId`.
+`encode` returns a frozen plain object without undefined fields. `decode` validates JSON and returns the matching class. It throws `SchemaIncompatible` for a `schemaVersion` other than `1`, and `InvalidMessage` for any other malformed message: an unknown role, invalid content, a missing `id` or a tool message without `toolCallId`.
 
 ## Related
 
 - [Agent](/docs/reference/agent)
-- [createTool](/docs/reference/create-tool)
+- [defineTool](/docs/reference/define-tool)
 - [Thread](/docs/reference/thread)
 - [Streaming guide](/docs/streaming)

@@ -1,18 +1,18 @@
 ---
 title: Better Auth
-description: Use a Better Auth instance to authenticate Tessar server routes with @tessar/auth-better-auth.
+description: Use a Better Auth instance to authenticate Beavory server routes with @beavory/auth-better-auth.
 readme: integrations/auth/better-auth/README.md
 ---
 
 Pass your configured Better Auth instance as auth. Delegates to auth.api.getSession({ headers }); you own its database and HTTP handlers.
 
-Install this package alongside `@tessar/core`, `@tessar/server` and their required peers.
+Install this package alongside `@beavory/core`, `@beavory/server` and their required peers.
 
 ```ts
-import { BetterAuthProvider } from "@tessar/auth-better-auth";
+import { BetterAuth } from "@beavory/auth-better-auth";
 
-const provider = new BetterAuthProvider({ auth });
-// Configure: new Tessar({ server: { auth: { provider } } })
+const provider = new BetterAuth({ auth });
+// Configure: new Beavory({ server: { auth: { provider } } })
 ```
 
 Login, token issuance/refresh, user storage and custom route protection remain

@@ -34,7 +34,7 @@ test("points links outside the guide root at GitHub", async () => {
   const root = await tree(["guides/server.md"]);
   assert.equal(
     rewriteLinks("[r](../../../packages/server/README.md)", "guides/server.md", root),
-    "[r](https://github.com/tessar-ai/tessar/blob/main/packages/server/README.md)",
+    "[r](https://github.com/beavory-ai/beavory/blob/main/packages/server/README.md)",
   );
 });
 
@@ -80,11 +80,11 @@ test("maps links from outside the guide back into it", async () => {
   );
   assert.equal(
     rewriteLinks("[s](../server/README.md)", "../../packages/core/README.md", root),
-    "[s](https://github.com/tessar-ai/tessar/blob/main/packages/server/README.md)",
+    "[s](https://github.com/beavory-ai/beavory/blob/main/packages/server/README.md)",
   );
   assert.equal(
     rewriteLinks("[p](tool-approval.ts)", "../plugins/README.md", root),
-    "[p](https://github.com/tessar-ai/tessar/blob/main/examples/plugins/tool-approval.ts)",
+    "[p](https://github.com/beavory-ai/beavory/blob/main/examples/plugins/tool-approval.ts)",
   );
 });
 
@@ -109,7 +109,7 @@ test("syncDocs fills a readme page from the package README", async () => {
   );
   await writeFile(
     join(repo, "packages", "openai", "README.md"),
-    "# @tessar/openai\n\nUse [tools](../../examples/guide/docs/tools.md).\n",
+    "# @beavory/openai\n\nUse [tools](../../examples/guide/docs/tools.md).\n",
   );
   const target = await tree([]);
   await syncDocs(guide, target);
