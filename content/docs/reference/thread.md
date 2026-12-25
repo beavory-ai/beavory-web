@@ -171,7 +171,7 @@ Invalidates this handle. Later calls throw `Disposed`. Stored data is not change
 
 ## Related
 
-- [State and checkpoints guide](/docs/state-and-checkpoints)
-- [Sessions and threads guide](/docs/sessions-and-threads)
+- [State and recovery guide](/docs/state)
+- [Sessions guide](/docs/sessions)
 - [Session](/docs/reference/session)
 - [Messages](/docs/reference/messages)

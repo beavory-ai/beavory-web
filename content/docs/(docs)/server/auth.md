@@ -63,7 +63,7 @@ curl -i http://127.0.0.1:4117/api/agents -H "Authorization: Bearer $TOKEN"
 
 The first call answers 401 with the error envelope and code `Unauthorized`. The second answers 200 with the Agent list. Every Session, Thread or run this caller creates is tagged with `{ userId: "user-17" }`, and the caller sees only data with that tag.
 
-- Clients send `Authorization: Bearer <token>`. With [`@beavory/client`](/docs/client#authenticate-requests), pass it in `headers`.
+- Clients send `Authorization: Bearer <token>`. With [`@beavory/client`](/docs/client/auth-and-cors#authenticate-requests), pass it in `headers`.
 - `JwtAuth` accepts HS256 tokens with `sub` and `exp` claims, and checks `issuer` and `audience` when you set them. A secret under 32 bytes throws `InvalidConfiguration` when you create the provider.
 - The user is the token's claims, typed `JwtUser`: `sub` and `exp` are typed, other claims are `unknown`. To check and type the rest, pass a [`claimsSchema`](#validate-and-type-the-claims).
 - `server.auth` works the same on the standalone host and in every adapter.
@@ -211,7 +211,7 @@ console.log((await session.info()).scope); // → { projectId: "p1", userId: "us
 const mine = await agent.sessions.list({ scope: { projectId: "p1" } }); // this user's Sessions in p1 only
 ```
 
-Scope values are strings, numbers or booleans; a client that sends a nested object gets 400 `InvalidConfiguration`. A scope changes what is stored, so decide its fields before real users create data: data created without a `userId` field does not match a scope that requires one, and is invisible to every user afterwards. Scope is the same mechanism a [Controller](/docs/controller#serve-many-users) uses when you call it directly; `server.auth` sets it from the user instead of trusting the caller.
+Scope values are strings, numbers or booleans; a client that sends a nested object gets 400 `InvalidConfiguration`. A scope changes what is stored, so decide its fields before real users create data: data created without a `userId` field does not match a scope that requires one, and is invisible to every user afterwards. Scope is the same mechanism a [Controller](/docs/controller/users-and-processes#serve-many-users) uses when you call it directly; `server.auth` sets it from the user instead of trusting the caller.
 
 ## Write your own provider
 
@@ -251,7 +251,7 @@ export default new Beavory({
 - **The `User` type flows** from the provider into `authorize` and `scope`, so `user.role` and `user.id` are typed. `Beavory` infers it; write no type argument. `User` must be an object type: `AuthProvider<string>` does not compile.
 - **Return `null` for bad credentials, throw for failures.** `null` answers 401, which tells the client to log in again. Throwing answers 500, which tells it to retry later. Return `null` for an expired or malformed token; throw when your session store is down.
 - **Return an object.** A string or a number answers 500 `InvalidAuthResult`. Wrap an ID as `{ id }`.
-- **Cookies need CORS with credentials** when the browser app runs on another origin; see [Client: allow browser origins](/docs/client#allow-browser-origins-cors).
+- **Cookies need CORS with credentials** when the browser app runs on another origin; see [Client: allow browser origins](/docs/client/auth-and-cors#allow-browser-origins-cors).
 
 The same provider can protect your own routes; see [Protect your routes](/docs/server/extend-with-fastify#protect-your-routes).
 
@@ -278,8 +278,8 @@ A provider, `authorize` or `scope` that is not a function, or an unknown field i
 
 | Goal | Start here |
 | --- | --- |
-| Send tokens or cookies from an app | [Client](/docs/client#authenticate-requests) |
+| Send tokens or cookies from an app | [Client](/docs/client/auth-and-cors#authenticate-requests) |
 | Protect your own routes, add login or webhook routes | [Extend the server with Fastify](/docs/server/extend-with-fastify#protect-your-routes) |
-| Understand scopes in storage | [Controller: serve many users](/docs/controller#serve-many-users) |
+| Understand scopes in storage | [Serve many users](/docs/controller/users-and-processes#serve-many-users) |
 
 See [Authentication](/docs/reference/server#authentication) in the Server API reference for each step the server takes and its error codes.

@@ -204,7 +204,7 @@ Exported from `@beavory/core` so backends and packages share one implementation.
 ## Related
 
 - [Storage guide](/docs/integrations/storage)
-- [State and checkpoints guide](/docs/state-and-checkpoints)
+- [State and recovery guide](/docs/state)
 - [Plugin](/docs/reference/plugin)
 - [Thread](/docs/reference/thread)
 - [Testing](/docs/reference/testing)

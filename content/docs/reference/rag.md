@@ -265,7 +265,7 @@ interface Reranker {
 interface RerankResult<T> { document: T; score: number }
 ```
 
-Implement this interface to use another reranking API; no base class is needed. Return the original candidates as `document`, best first, at most `topK` of them, without those below `scoreThreshold`. An aborted `signal` rejects with its reason. The [RAG guide](/docs/rag#write-your-own-reranker) shows an implementation.
+Implement this interface to use another reranking API; no base class is needed. Return the original candidates as `document`, best first, at most `topK` of them, without those below `scoreThreshold`. An aborted `signal` rejects with its reason. The [RAG guide](/docs/rag/reranking#write-your-own-reranker) shows an implementation.
 
 ## OpenAIReranker
 

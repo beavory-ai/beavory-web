@@ -142,7 +142,7 @@ Waits for initialization, closes live Sessions (discarding queued input and emit
 ## Related
 
 - [Controller guide](/docs/controller)
-- [Sessions and threads guide](/docs/sessions-and-threads)
+- [Sessions guide](/docs/sessions)
 - [Plugin](/docs/reference/plugin)
 - [Storage](/docs/reference/storage)
 - [Plugins and hooks guide](/docs/plugins/plugins-and-hooks)

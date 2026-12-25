@@ -106,4 +106,4 @@ MessageCodec.decode(data: unknown): Message
 - [Agent](/docs/reference/agent)
 - [defineTool](/docs/reference/define-tool)
 - [Thread](/docs/reference/thread)
-- [Streaming guide](/docs/streaming)
+- [Streaming guide](/docs/agents/streaming)

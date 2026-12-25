@@ -54,7 +54,7 @@ Replace `MockModel` with your real model; the logger does not depend on it.
 | Plain JSON logs shipped to a log service | The logger with `FileTransport` or your own transport |
 | Traces with spans, timing and parent-child calls in an observability backend | [OpenTelemetry](/docs/integrations/opentelemetry) |
 | One metric or alert, such as a count of denied tools | Your own plugin with a `tool.end` hook; see [Plugins and hooks](/docs/plugins/plugins-and-hooks) |
-| The full stored history of a conversation | The Thread's history, not logs; see [Sessions and threads](/docs/sessions-and-threads) |
+| The full stored history of a conversation | The Thread's history, not logs; see [Sessions](/docs/sessions) |
 
 You can use the logger and OpenTelemetry together. They hook the same events independently.
 

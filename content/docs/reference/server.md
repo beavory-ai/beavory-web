@@ -368,7 +368,7 @@ interface GraphRegistration {
 | `ServerGraphDescription` | `{ id: string; nodes: string[]; mermaid: string; inputJsonSchema: Record<string, unknown>; contextJsonSchema: Record<string, unknown> \| null; interruptions: { id; version; payloadJsonSchema; responseJsonSchema }[] }`. Served by `GET /api/graphs`. |
 | `ServerGraphStore` | The `GraphStore` methods `create`, `claim`, `renew`, `step`, `finish`, `get`, `list`, `steps`, `delete` and `close`. Beavory never calls `close()`: the store is yours. |
 
-Graph IDs must be non-empty and unique among graphs. See [Serve graphs over HTTP](/docs/graph#serve-graphs-over-http) and the [graph routes](/docs/reference/http-api#graphs).
+Graph IDs must be non-empty and unique among graphs. See [Serve graphs over HTTP](/docs/graph/server-and-cli#serve-graphs-over-http) and the [graph routes](/docs/reference/http-api#graphs).
 
 ## Related
 

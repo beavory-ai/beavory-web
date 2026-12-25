@@ -12,10 +12,10 @@
 /docs/getting-started/installation /docs/installation 301
 /docs/getting-started/quick-start /docs/quick-start 301
 /docs/concepts/agents /docs/agents 301
-/docs/concepts/tools /docs/tools 301
-/docs/concepts/streaming /docs/streaming 301
-/docs/concepts/sessions-and-threads /docs/sessions-and-threads 301
-/docs/concepts/state-and-checkpoints /docs/state-and-checkpoints 301
+/docs/concepts/tools /docs/agents/tools 301
+/docs/concepts/streaming /docs/agents/streaming 301
+/docs/concepts/sessions-and-threads /docs/sessions 301
+/docs/concepts/state-and-checkpoints /docs/state 301
 /docs/concepts/plugins-and-hooks /docs/plugins/plugins-and-hooks 301
 /docs/guides/server /docs/server 301
 /docs/guides/client /docs/client 301
@@ -28,3 +28,11 @@
 /docs/integrations/auth /docs/server/auth 301
 /docs/guides/storage /docs/integrations/storage 301
 /docs/guides/opentelemetry /docs/integrations/opentelemetry 301
+
+# Pages moved when long pages were split by feature.
+/docs/tools /docs/agents/tools 301
+/docs/sessions-and-threads /docs/sessions 301
+/docs/state-and-checkpoints /docs/state 301
+/docs/executions /docs/agents 301
+/docs/streaming /docs/agents/streaming 301
+/docs/structured-output /docs/agents/structured-output 301

@@ -5,7 +5,7 @@ description: Store Sessions, threads, checkpoints and records in libSQL, Postgre
 
 Goal: restore a Session after the process restarts, then inspect what was stored.
 
-Prerequisites: [Sessions and threads](/docs/sessions-and-threads) and [State and checkpoints](/docs/state-and-checkpoints). A Controller keeps state in memory by default; a storage plugin moves it to a database. Register exactly one backend per Controller, before `initialize()`.
+Prerequisites: [Sessions](/docs/sessions) and [State and recovery](/docs/state). A Controller keeps state in memory by default; a storage plugin moves it to a database. Register exactly one backend per Controller, before `initialize()`.
 
 ## 1. Install a backend
 
@@ -180,11 +180,11 @@ try {
 }
 ```
 
-`createRecords` puts the typed facade over the backend's untyped `records` port: `append` validates `data` with the schema, and reads parse each row again (`InvalidData`, `details.target: "record"`). Appending never updates a record, and a duplicate `(namespace, id)` throws `RegistrationConflict`. `list` defaults to 50 items (range 1-200). Omitting `scope` queries every scope, so pass the caller's scope. Records are not part of checkpoints, forks or Thread deletion. Inside a plugin, `define` the record in `setup()` and use `beavory.storage.records` after the `ready` hook fires; see [Store independent records](/docs/state-and-checkpoints#store-independent-records).
+`createRecords` puts the typed facade over the backend's untyped `records` port: `append` validates `data` with the schema, and reads parse each row again (`InvalidData`, `details.target: "record"`). Appending never updates a record, and a duplicate `(namespace, id)` throws `RegistrationConflict`. `list` defaults to 50 items (range 1-200). Omitting `scope` queries every scope, so pass the caller's scope. Records are not part of checkpoints, forks or Thread deletion. Inside a plugin, `define` the record in `setup()` and use `beavory.storage.records` after the `ready` hook fires; see [Store independent records](/docs/state/records#store-independent-records).
 
 ## Store graph runs
 
-Graph runs have their own tables, separate from records. Each database package exports a graph store from its `./graph` entry: `createLibsqlGraphStore`, `createPostgresqlGraphStore` and `createMongoDBGraphStore`. See [Build workflows with graphs](/docs/graph#store-runs).
+Graph runs have their own tables, separate from records. Each database package exports a graph store from its `./graph` entry: `createLibsqlGraphStore`, `createPostgresqlGraphStore` and `createMongoDBGraphStore`. See [Build workflows with graphs](/docs/graph/storage#use-a-graph-store).
 
 ## Next steps
 

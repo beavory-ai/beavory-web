@@ -43,7 +43,7 @@ Pass your own connection to a backend. See [Persist conversations](/docs/integra
 | `@beavory/postgresql` | PostgreSQL | `.`, `./vector`, `./graph` |
 | `@beavory/mongodb` | MongoDB | `.`, `./vector`, `./graph` |
 
-The `./vector` entry adds vector and BM25 search. The `./graph` entry adds a graph run store for `@beavory/graph`; see [Store runs](/docs/graph#store-runs).
+The `./vector` entry adds vector and BM25 search. The `./graph` entry adds a graph run store for `@beavory/graph`; see [Store runs](/docs/graph/storage#use-a-graph-store).
 
 ## Authentication
 

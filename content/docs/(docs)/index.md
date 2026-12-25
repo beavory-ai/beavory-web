@@ -74,8 +74,8 @@ Use Beavory when a model has to act, not only reply: call your functions, rememb
 | You need | Use |
 | --- | --- |
 | One model request with no tools and no history | Your provider's SDK directly. Beavory adds little here. |
-| A model that calls your functions until the task is done | A Beavory [Agent](/docs/agents) with [tools](/docs/tools) |
-| Conversations that continue, survive a restart or pause for an approval | The same Agent inside a [Controller](/docs/controller), with [Sessions](/docs/sessions-and-threads) and [storage](/docs/integrations/storage) |
+| A model that calls your functions until the task is done | A Beavory [Agent](/docs/agents) with [tools](/docs/agents/tools) |
+| Conversations that continue, survive a restart or pause for an approval | The same Agent inside a [Controller](/docs/controller), with [Sessions](/docs/sessions) and [storage](/docs/integrations/storage) |
 | Steps in an order you fix in code, such as research, then summarize, then approve | A [Graph](/docs/graph) whose nodes call Agents |
 | Agents that a browser, a mobile app or another service calls | The [server](/docs/server) and the [client](/docs/client) |
 
@@ -101,7 +101,7 @@ An `Agent` holds a model, instructions and tools, and runs executions with `gene
 - **An Agent runs on its own.** It needs no server, database or setup call. Without a Controller, it keeps execution state in process memory, so nothing survives a restart.
 - **Every call starts fresh.** The model sees only the input of this call. To continue a conversation, pass the earlier messages yourself or use a Session.
 - **Its `id` must be unique in the process.** A second Agent with the same `id` throws `RegistrationConflict`. The ID also names the Agent in storage and on the server.
-- **Limits stop runaway runs.** By default an execution stops after 32 turns, 128 tool calls or 64 model attempts, and ends with status `"stopped"`. See [Control executions](/docs/executions).
+- **Limits stop runaway runs.** By default an execution stops after 32 turns, 128 tool calls or 64 model attempts, and ends with status `"stopped"`. See [Limits](/docs/agents/limits).
 
 The model is any object that implements `ModelAdapter`. `@beavory/openai` provides `OpenAIChat` for the OpenAI Responses and Chat Completions APIs and for compatible endpoints; for another API, implement the interface yourself (see [Model providers](/docs/reference/model-provider)).
 
@@ -109,7 +109,7 @@ The model is any object that implements `ModelAdapter`. `@beavory/openai` provid
 
 A tool is a function the model can ask to call. `defineTool()` from `@beavory/core/tool` takes a `name`, a `description` the model reads to decide when to call it, a zod `inputSchema` and an `execute` function. Optional fields add an `outputSchema`, and a `responseSchema` with `resume` for tools that wait for a person.
 
-When the model's arguments do not match `inputSchema`, `execute` does not run. The model gets the validation error as the tool result and can try again. When `execute` throws, the model gets `Tool failed: <message>` and the run continues, so a failing tool does not fail the execution. [Tools](/docs/tools) covers results, errors and approvals.
+When the model's arguments do not match `inputSchema`, `execute` does not run. The model gets the validation error as the tool result and can try again. When `execute` throws, the model gets `Tool failed: <message>` and the run continues, so a failing tool does not fail the execution. [Tools](/docs/agents/tools) covers results, errors and approvals.
 
 ### Controller, Session and Thread
 
@@ -144,7 +144,7 @@ try {
 - `initialize()` starts plugins and opens storage. Every other Controller method throws `ControllerNotReady` until it resolves. `dispose()` closes the Sessions, shuts down the Agent and disposes the plugins.
 - `followUp()` resolves when your message is queued, not when the model answers. The answer arrives as events on `session.subscribe()`. Messages sent while the model is still answering wait in the Session's queue.
 - `threadId` creates a Thread with that ID and selects it. Every message to this Session continues that history, so the next question can refer to Alex by name.
-- A Thread also keeps **checkpoints**, written at the points where an execution must be able to continue. That is what lets a run pause for a person and resume later, even in another process. See [State and checkpoints](/docs/state-and-checkpoints).
+- A Thread also keeps **checkpoints**, written at the points where an execution must be able to continue. That is what lets a run pause for a person and resume later, even in another process. See [Checkpoints](/docs/state/checkpoints).
 
 Once an Agent belongs to a Controller, its direct `generate()` and `stream()` calls also use the Controller's plugins and storage, so initialize the Controller before you call the Agent.
 
@@ -241,7 +241,7 @@ turn.start      model.start  text.start  text.delta …  text.end  model.end   t
 stream.end
 ```
 
-The first turn ends with a tool call, so Beavory runs the tool and starts a second turn with the result. The second turn ends with text and no tool call, so the execution ends. In a [Controller](/docs/controller), Beavory commits a checkpoint (`checkpoint.committed`) between the steps, which is why a stored execution can continue after a crash. An Agent on its own keeps the steps in memory and commits a checkpoint only when it pauses. [Streaming](/docs/streaming) explains each event and how to render them; [Events and hooks](/docs/reference/events-and-hooks) lists them all.
+The first turn ends with a tool call, so Beavory runs the tool and starts a second turn with the result. The second turn ends with text and no tool call, so the execution ends. In a [Controller](/docs/controller), Beavory commits a checkpoint (`checkpoint.committed`) between the steps, which is why a stored execution can continue after a crash. An Agent on its own keeps the steps in memory and commits a checkpoint only when it pauses. [Streaming](/docs/agents/streaming) explains each event and how to render them; [Events and hooks](/docs/reference/events-and-hooks) lists them all.
 
 An execution ends with one of these statuses on `stream.end` and on the `generate()` result:
 
@@ -284,10 +284,10 @@ Read the guide in this order the first time:
 
 1. [Installation](/docs/installation): set up Node.js, TypeScript, packages and credentials.
 2. [Quick start](/docs/quick-start): build an agent with a tool, stream its answer and keep a conversation.
-3. [Agents](/docs/agents), [Control executions](/docs/executions) and [Tools](/docs/tools): instructions, limits, models, results, errors and approvals.
-4. [Streaming](/docs/streaming): the events of a run and how to render them.
-5. [Controller](/docs/controller) and [Sessions and threads](/docs/sessions-and-threads): conversations that continue.
-6. [State and checkpoints](/docs/state-and-checkpoints): pause for a person and resume later.
+3. [Agents](/docs/agents) and [Tools](/docs/agents/tools): instructions, models, limits, results and errors, then [Suspend and resume](/docs/agents/suspend-and-resume).
+4. [Streaming](/docs/agents/streaming): the events of a run and how to render them.
+5. [Controller](/docs/controller) and [Sessions](/docs/sessions): conversations that continue, also after a [pause for a person](/docs/sessions/suspend-and-resume).
+6. [State and recovery](/docs/state): what is saved, and how to continue after a crash.
 7. [Storage](/docs/integrations/storage): keep conversations in a database.
 8. [Plugins and hooks](/docs/plugins/plugins-and-hooks): change every run without changing the Agent.
 9. [Graphs](/docs/graph), [RAG](/docs/rag) and [TypeSafe](/docs/typesafe): workflows, your documents and typed decisions.
@@ -303,11 +303,12 @@ The [CLI](/docs/cli) can generate a project and files that follow the same layou
 | Run your first agent with a tool | [Quick start](/docs/quick-start) |
 | Generate a project and files | [CLI](/docs/cli) |
 | Configure an Agent: instructions, limits, models | [Agents](/docs/agents) |
-| Give the model functions to call | [Tools](/docs/tools) |
-| Show output as it arrives | [Streaming](/docs/streaming) |
+| Give the model functions to call | [Tools](/docs/agents/tools) |
+| Show output as it arrives | [Streaming](/docs/agents/streaming) |
 | Add plugins and storage to an Agent | [Controller](/docs/controller) |
-| Hold a conversation that continues | [Sessions and threads](/docs/sessions-and-threads) |
-| Pause for a person and resume later | [State and checkpoints](/docs/state-and-checkpoints) |
+| Hold a conversation that continues | [Sessions](/docs/sessions) |
+| Pause for a person and resume later | [Suspend and resume](/docs/agents/suspend-and-resume), and [in a Session](/docs/sessions/suspend-and-resume) |
+| Continue after a crash | [State and recovery](/docs/state) |
 | Run a multi-step workflow | [Graphs](/docs/graph) |
 | Search your documents | [RAG](/docs/rag) |
 | Classify or route with typed answers | [TypeSafe](/docs/typesafe) |

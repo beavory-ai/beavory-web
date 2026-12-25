@@ -258,7 +258,7 @@ A `Tool` exposes its configuration as read-only properties: `name`, `description
 
 ## Related
 
-- [Tools guide](/docs/tools)
+- [Tools guide](/docs/agents/tools)
 - [Agent](/docs/reference/agent)
 - [Messages](/docs/reference/messages)
 - [Events and hooks](/docs/reference/events-and-hooks)
