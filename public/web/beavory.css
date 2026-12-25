@@ -1,0 +1,111 @@
+/* Beavory / Paddle
+   Apply data-theme="light" or data-theme="dark" on <html>.
+   No attribute follows the device preference. All tokens are scoped to --bv-.
+   Pair --bv-brand with --bv-on-brand. On white, use --bv-brand-text for text.
+*/
+:root {
+  --bv-yellow-50: #FFFBE6;
+  --bv-yellow-100: #FFF3BA;
+  --bv-yellow-200: #FFE880;
+  --bv-yellow-300: #FFDE52;
+  --bv-yellow-400: #FFD629;
+  --bv-yellow-500: #FFCC00;
+  --bv-yellow-600: #E6B300;
+  --bv-yellow-700: #AD7D00;
+  --bv-yellow-800: #805800;
+  --bv-yellow-900: #5B3D00;
+  --bv-yellow-950: #382600;
+  --bv-slate-0: #FFFFFF;
+  --bv-slate-50: #F6F7F9;
+  --bv-slate-100: #EBEDF0;
+  --bv-slate-200: #D9DDE2;
+  --bv-slate-300: #BEC5CD;
+  --bv-slate-400: #9CA6B2;
+  --bv-slate-500: #737E8B;
+  --bv-slate-600: #535E6B;
+  --bv-slate-700: #38424D;
+  --bv-slate-800: #272E36;
+  --bv-slate-850: #1C2127;
+  --bv-slate-900: #111418;
+  --bv-slate-950: #0B0D10;
+}
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --bv-brand: #FFCC00;
+  --bv-on-brand: #111418;
+  --bv-brand-hover: #FFD629;
+  --bv-brand-pressed: #E6B300;
+  --bv-bg: #F6F7F9;
+  --bv-surface: #FFFFFF;
+  --bv-raised: #EBEDF0;
+  --bv-border: #D9DDE2;
+  --bv-border-strong: #737E8B;
+  --bv-text: #111418;
+  --bv-muted: #535E6B;
+  --bv-brand-soft: #FFFBE6;
+  --bv-brand-text: #805800;
+  --bv-focus: #805800;
+  --bv-link: #006B65;
+  --bv-success: #14723F;
+  --bv-warning: #915000;
+  --bv-danger: #B42335;
+  --bv-info: #235ABA;
+  --bv-code: #111418;
+  --bv-code-text: #F6F7F9;
+  --bv-code-key: #FFD629;
+  --bv-code-value: #67DECE;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bv-brand: #FFCC00;
+  --bv-on-brand: #111418;
+  --bv-brand-hover: #FFD629;
+  --bv-brand-pressed: #E6B300;
+  --bv-bg: #111418;
+  --bv-surface: #1C2127;
+  --bv-raised: #272E36;
+  --bv-border: #38424D;
+  --bv-border-strong: #9CA6B2;
+  --bv-text: #F6F7F9;
+  --bv-muted: #BEC5CD;
+  --bv-brand-soft: #382600;
+  --bv-brand-text: #FFCC00;
+  --bv-focus: #FFD629;
+  --bv-link: #67DECE;
+  --bv-success: #7BDBA2;
+  --bv-warning: #FFB66B;
+  --bv-danger: #FF8A96;
+  --bv-info: #91BCFF;
+  --bv-code: #0B0D10;
+  --bv-code-text: #F6F7F9;
+  --bv-code-key: #FFD629;
+  --bv-code-value: #67DECE;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bv-brand: #FFCC00;
+    --bv-on-brand: #111418;
+    --bv-brand-hover: #FFD629;
+    --bv-brand-pressed: #E6B300;
+    --bv-bg: #111418;
+    --bv-surface: #1C2127;
+    --bv-raised: #272E36;
+    --bv-border: #38424D;
+    --bv-border-strong: #9CA6B2;
+    --bv-text: #F6F7F9;
+    --bv-muted: #BEC5CD;
+    --bv-brand-soft: #382600;
+    --bv-brand-text: #FFCC00;
+    --bv-focus: #FFD629;
+    --bv-link: #67DECE;
+    --bv-success: #7BDBA2;
+    --bv-warning: #FFB66B;
+    --bv-danger: #FF8A96;
+    --bv-info: #91BCFF;
+    --bv-code: #0B0D10;
+    --bv-code-text: #F6F7F9;
+    --bv-code-key: #FFD629;
+    --bv-code-value: #67DECE;
+  }
+}

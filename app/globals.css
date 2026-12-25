@@ -1,208 +1,66 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
-@import 'fumadocs-ui/css/generated/notebook.css';
 
-.dark {
-  --color-fd-background: var(--color-bg);
-}
-
-/* Docs use the Tessera palette; the landing page keeps the tokens above. */
-html.dark:has(.fd-docs-tessera) {
-  font-family: var(--font-tessera);
-  --color-fd-background: var(--color-grout);
-  --color-fd-card: var(--color-tile);
-  --color-fd-secondary: var(--color-tile);
-  --color-fd-muted: var(--color-tile);
-  --color-fd-accent: var(--color-tile);
-  --color-fd-foreground: var(--color-chalk);
-  --color-fd-card-foreground: var(--color-chalk);
-  --color-fd-popover: var(--color-tile);
-  --color-fd-popover-foreground: var(--color-chalk);
-  --color-fd-secondary-foreground: var(--color-chalk);
-  --color-fd-accent-foreground: var(--color-chalk);
-  --color-fd-muted-foreground: #A8A19A; /* lightened stone: 5.6:1 on tile */
-  --color-fd-primary: var(--color-ember);
-  --color-fd-ring: var(--color-ember);
-  --color-fd-border: color-mix(in oklab, var(--color-chalk) 12%, var(--color-grout));
-}
+@source "./";
+@source "../components";
 
 @theme inline {
-  --color-bg: #242424;
-  --color-surface: #171514;
-  --color-line: #2a2623;
-  --color-fg: #F4F4F4;
-  --color-muted: #8f8780;
-  --color-accent: #F05A1E;
-  --color-accent-hover: #ff8268;
-  --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-barlow);
-
-  --color-grout: #1E1D1B;
-  --color-tile: #2C2A27;
-  --color-chalk: #EDEBE7;
-  --color-stone: #8F8780;
-  --color-ember: #F05A1E;
-  --color-lapis: #3D5AFE;
-  --font-tessera: var(--font-bricolage);
-
-  --animate-drift-1: drift-1 14s ease-in-out infinite;
-  --animate-drift-2: drift-2 18s ease-in-out infinite;
-  --animate-drift-3: drift-3 22s ease-in-out infinite;
-  --animate-drift-4: drift-4 26s ease-in-out infinite;
+  --color-fg: var(--bv-text);
+  --color-surface: var(--bv-surface);
+  --color-accent: var(--bv-brand-text);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
 }
 
-@keyframes drift-1 {
-
-  0%,
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-
-  50% {
-    transform: translate(35vw, 15vh) scale(1.3);
-  }
+html:root {
+  font-family: var(--font-inter), system-ui, sans-serif;
+  --color-fd-background: var(--bv-bg);
+  --color-fd-card: var(--bv-surface);
+  --color-fd-popover: var(--bv-surface);
+  --color-fd-secondary: var(--bv-raised);
+  --color-fd-muted: var(--bv-raised);
+  --color-fd-accent: var(--bv-raised);
+  --color-fd-foreground: var(--bv-text);
+  --color-fd-card-foreground: var(--bv-text);
+  --color-fd-popover-foreground: var(--bv-text);
+  --color-fd-secondary-foreground: var(--bv-text);
+  --color-fd-accent-foreground: var(--bv-text);
+  --color-fd-muted-foreground: var(--bv-muted);
+  --color-fd-primary: var(--bv-link);
+  --color-fd-primary-foreground: var(--bv-bg);
+  --color-fd-ring: var(--bv-focus);
+  --color-fd-border: var(--bv-border);
 }
 
-@keyframes drift-2 {
+::selection { background: var(--bv-brand); color: var(--bv-on-brand); }
+:focus-visible { outline: 3px solid var(--bv-focus); outline-offset: 3px; }
 
-  0%,
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-
-  50% {
-    transform: translate(-30vw, 20vh) scale(1.25);
-  }
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font: 700 1.5rem/1.17 var(--font-manrope), system-ui, sans-serif;
+  letter-spacing: -.045em;
+  color: var(--bv-text);
 }
 
-@keyframes drift-3 {
-
-  0%,
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-
-  50% {
-    transform: translate(-25vw, -15vh) scale(1.35);
-  }
+#nd-page :is(h1,h2,h3,h4,h5,h6)[id] { scroll-margin-top: 12px; }
+#nd-page .prose a:not([data-card], [aria-hidden]) {
+  color: var(--bv-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-
-@keyframes drift-4 {
-
-  0%,
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-
-  50% {
-    transform: translate(30vw, -10vh) scale(1.2);
-  }
+#nd-page .shiki {
+  --color-fd-muted-foreground: var(--bv-slate-300);
+  --color-fd-accent-foreground: var(--bv-code-text);
+  --color-fd-accent: var(--bv-slate-800);
+  --color-fd-ring: var(--bv-code-key);
+  background: var(--bv-code);
+  color: var(--bv-code-text);
 }
-
-@keyframes sweep {
-  from {
-    background-position: 100% 0;
-  }
-
-  to {
-    background-position: 0% 0;
-  }
-}
-
-@layer base {
-
-  html.dark,
-  html:has(.site-shell) {
-    color-scheme: dark;
-  }
-
-  html:has(.site-shell) {
-    @apply bg-bg font-mono text-fg;
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-accent) var(--color-bg);
-  }
-
-  body:has(.site-shell) {
-    background-color: transparent;
-    color: inherit;
-  }
-
-  .site-shell ::selection {
-    background: var(--color-accent);
-    color: var(--color-bg);
-  }
-}
-
-@layer components {
-  .frame {
-    --corner: 22px;
-    @apply pointer-events-none fixed inset-0 z-50 border-4 border-accent;
-    background-origin: border-box;
-    background-repeat: no-repeat;
-    background-size: var(--corner) var(--corner);
-    background-position: top left, top right, bottom left, bottom right;
-    background-image:
-      linear-gradient(to bottom right, var(--color-accent) 50%, transparent 50%),
-      linear-gradient(to bottom left, var(--color-accent) 50%, transparent 50%),
-      linear-gradient(to top right, var(--color-accent) 50%, transparent 50%),
-      linear-gradient(to top left, var(--color-accent) 50%, transparent 50%);
-  }
-
-  /* Two-step staircase corners on the 4px half-cell, echoing the frame's cut corners. */
-  .pixel-corners {
-    clip-path: polygon(
-      0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0,
-      calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px,
-      100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%,
-      8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px)
-    );
-  }
-
-  .glow-border {
-    position: relative;
-  }
-
-  .glow-border::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 2px;
-    background: linear-gradient(90deg,
-        transparent 30%,
-        var(--color-accent) 45%,
-        #fff 50%,
-        var(--color-accent) 55%,
-        transparent 70%);
-    background-size: 250% 100%;
-    background-position: 100% 0;
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    mask-composite: exclude;
-    opacity: 0;
-    transition: opacity 0.3s;
-    pointer-events: none;
-  }
-
-  .glow-border:hover::before {
-    opacity: 1;
-    animation: sweep 1.2s linear infinite;
-  }
-
-  .glow-border:hover::after {
-    opacity: 0.7;
-    animation: sweep 1.2s linear infinite;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [class*="animate-drift"] {
-    animation: none;
-  }
+#nd-page .shiki pre code span,
+.example pre code span {
+  color: var(--shiki-dark, inherit);
+  font-style: var(--shiki-dark-font-style, normal);
 }

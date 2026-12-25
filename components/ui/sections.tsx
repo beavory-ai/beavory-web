@@ -1,167 +1,187 @@
 import Link from "next/link";
-import TraceFlow from "@/components/ui/run-flow";
-import WorkflowMap from "@/components/ui/workflow-map";
-import "./run-flow.css";
-import PixelVortex from "@/components/ui/pixel-vortex";
-import PluginOrbit from "@/components/ui/plugin-orbit";
 import { GITHUB } from "@/lib/site";
+import { PRODUCTS } from "@/lib/products";
+import { PLUGINS } from "@/lib/plugins";
+import Architecture from "./architecture";
+import TraceFlow from "./run-flow";
+import { Wordmark } from "./logo";
 
-const BLEED = "relative z-10 -mx-[14px] bg-black";
-const SECTION = "relative mx-auto w-full max-w-6xl px-6 sm:px-10";
-const H2 = "font-display text-[clamp(42px,5.3vw,80px)] font-medium uppercase leading-[0.94] tracking-tight";
-const BODY = "text-sm leading-[1.8] text-fg/75 sm:text-[15px]";
-const LABEL = "mb-5 flex items-center gap-3 text-xs font-medium uppercase tracking-[0.26em] text-fg [&>span]:text-accent";
-const LINK = "uppercase tracking-[0.12em] transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent";
+const FEATURED = PLUGINS.filter(({ id }) => ["workspace", "code-mode", "postgresql"].includes(id));
+
+const RESOURCES = [
+  ["Quick start", "Run your first agent with a weather tool.", "/docs/quick-start"],
+  ["API reference", "Look up classes, options and return types.", "/docs/reference/agent"],
+  ["CLI guide", "Create a project or generate a new tool.", "/docs/cli"],
+  ["GitHub", "Browse the source and report an issue.", GITHUB],
+];
 
 export function Capabilities() {
   return (
-    <div className={`${BLEED} home-content isolate`}>
-      <section id="workflows" className="relative pt-12 lg:pt-16">
-        <div className={SECTION}>
-          <div className="mx-auto mb-7 max-w-2xl text-center text-balance">
-            <p className={`${LABEL} justify-center`}><span aria-hidden>✦</span> Inside Tessar</p>
-            <h2 className={H2}>From a request{" "}<br /><span className="text-accent">to a decision.</span></h2>
-            <p className={`mx-auto mt-6 max-w-xl ${BODY}`}>
-              Three teams ask the same agent for help. Your rules decide
-              when it can answer, take action or ask for approval.
-            </p>
-          </div>
-          <WorkflowMap />
+    <>
+      <section id="build" aria-labelledby="build-title">
+        <div className="bv-inner split">
+          <h2 id="build-title">What you can build with it</h2>
+          <nav aria-label="Building blocks">
+            <Link href="/docs/agents">One agent with tools <span aria-hidden>→</span></Link>
+            <Link href="/docs/sessions">Conversations that are saved <span aria-hidden>→</span></Link>
+            <Link href="/docs/graph">Workflows with fixed steps <span aria-hidden>→</span></Link>
+            <Link href="/docs/server">An HTTP API for your app <span aria-hidden>→</span></Link>
+          </nav>
         </div>
-        <div aria-hidden className="ridge" />
-        <div className="mx-auto grid max-w-6xl gap-12 px-6 py-12 sm:px-10 md:grid-cols-2 md:gap-20 lg:pt-12">
+      </section>
+
+      <section id="architecture" aria-labelledby="architecture-title">
+        <div className="bv-inner split">
+          <Architecture />
           <div>
-            <svg aria-hidden viewBox="0 0 24 20" className="mb-5 h-10 fill-accent" shapeRendering="crispEdges">
-              <path fillRule="evenodd" d="M1 0h13v4H1zM1 8h13v4H1zM1 16h13v4H1zM16 1h3v2h2v6h3v2h-3v6h-2v2h-3v-2h2v-6h-2V9h2V3h-2z" />
-            </svg>
-            <h3 className="font-display text-3xl lg:text-4xl text-balance uppercase">One answer across three systems</h3>
-            <p className={`my-4 ${BODY}`}>
-              With Code Mode, an agent can match orders against carrier updates,
-              look up contacts in your CRM and return just the late deliveries
-              and people to notify.
+            <h2 id="architecture-title">What belongs in the core?</h2>
+            <p className="lead">
+              An Agent can run in a script with just a model and your tools.
+              The core checks tool inputs, runs your functions and passes the results back to the model.
             </p>
-            <Link className={`text-xs ${LINK}`} href="/docs/plugins/code-mode">Code Mode ↗</Link>
-          </div>
-          <div>
-            <svg aria-hidden viewBox="0 0 24 20" className="mb-5 h-10 fill-accent" shapeRendering="crispEdges">
-              <path fillRule="evenodd" d="M3 2h3V0h2v2h8V0h2v2h3v2h2v12h-2v2H3v-2H1V4h2zM3 7v9h18V7zM8 10h2v2h3v-2h2V8h2v3h-2v2h-2v2h-3v-2H8z" />
-            </svg>
-            <h3 className="font-display text-3xl lg:text-4xl text-balance uppercase">Friday’s request. Monday’s approval.</h3>
-            <p className={`my-4 ${BODY}`}>
-              A manager can review a change after the weekend. With persistent
-              storage, Tessar saves the request and its context so the agent
-              can continue even after a service restart.
+            <p>
+              For a support inbox, create a Session per ticket. A storage plugin
+              lets another process pick up a refund request after a manager approves it.
             </p>
-            <div className="flex flex-wrap gap-5 text-xs">
-              <Link className={LINK} href="/docs/graph#wait-for-a-person">Approvals ↗</Link>
-              <Link className={LINK} href="/docs/state-and-checkpoints">Recovery ↗</Link>
+            <div className="actions">
+              <Link className="guide" href="/docs/controller">Explore the Controller →</Link>
+              <Link className="guide" href="/docs/storage">Save and resume →</Link>
             </div>
           </div>
         </div>
       </section>
 
-      <section className={`${SECTION} py-16 lg:py-24`}>
-        <TraceFlow>
-          <div className="text-center text-balance md:pr-8 md:text-left">
-            <p className={`${LABEL} justify-center md:justify-start`}><span aria-hidden>✦</span> Observability</p>
-            <h2 className={`${H2} md:text-[clamp(38px,4.45vw,64px)]`}>See how the agent{" "}<br /><span className="text-accent">got its answer.</span></h2>
-            <p className={`mx-auto mt-6 max-w-xl ${BODY}`}>
-              How did the agent know the order would arrive on Friday?
-              Follow each model call and tool result in an OpenTelemetry trace.
+      <section id="observability" aria-labelledby="trace-title">
+        <div className="bv-inner split">
+          <div>
+            <h2 id="trace-title">Where did that answer come from?</h2>
+            <p className="lead">
+              Order 4821 is due Friday. Did the carrier confirm that date,
+              or did the model guess?
             </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-6 text-xs md:justify-start">
-              <Link className={LINK} href="/docs/integrations/opentelemetry">Export traces ↗</Link>
-              <Link className={LINK} href="/docs/streaming">Stream events ↗</Link>
-            </div>
+            <p>
+              Compare the carrier’s response with the final reply.
+              OpenTelemetry groups tool and model calls by turn.
+            </p>
+            <Link className="guide" href="/docs/integrations/opentelemetry">Set up tracing →</Link>
           </div>
-        </TraceFlow>
+          <TraceFlow />
+        </div>
       </section>
 
-      <section className={`${SECTION} grid items-center gap-10 py-16 lg:grid-cols-2 lg:gap-16 lg:py-14`}>
-        <div className="mx-auto max-w-lg text-center text-balance lg:order-last lg:text-left">
-          <p className={`${LABEL} justify-center lg:justify-start`}><span aria-hidden>✦</span> Plugin ecosystem</p>
-          <h2 className={H2}>Anything can{" "}<br /><span className="text-accent">be a plugin.</span></h2>
-          <p className={`mt-6 ${BODY}`}>
-            Connect your order system, help center and permissions through
-            Tessar’s open-source TypeScript SDK. Reuse the same integrations
-            across your agents.
-          </p>
-          <p className={`mt-4 ${BODY}`}>
-            Start with a marketplace plugin or build your own for a private API.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-xs lg:justify-start">
-            <Link href="/plugins" className="glow-border bg-accent px-5 py-4 font-medium uppercase tracking-widest text-black hover:bg-[#ff8957]">
-              Browse marketplace <span aria-hidden>→</span>
-            </Link>
-            <Link href="/docs/plugins/authoring" className={LINK}>Build a plugin ↗</Link>
+      <section id="plugins" aria-labelledby="plugins-title">
+        <div className="bv-inner">
+          <h2 id="plugins-title">Extend the agent you already have.</h2>
+          <p className="lead">Register plugins on your Controller to add tools or connect a database.</p>
+          <div className="featured">
+            {FEATURED.map(({ id, title, description, icon, category }) => (
+              <Link key={id} href={`/plugins#${id}`}>
+                <div className="plugin-graphic dotted" aria-hidden>
+                  <svg viewBox="0 0 160 100" fill="none">
+                    <g stroke="var(--bv-border-strong)" strokeLinejoin="round">
+                      <path d="M80 34 145 62 80 90 15 62Z" fill="var(--bv-raised)" />
+                      <path d="M80 22 145 50 80 78 15 50Z" fill="var(--bv-surface)" />
+                      <path d="M80 10 145 38 80 66 15 38Z" fill="var(--bv-slate-900)" />
+                    </g>
+                    <path d={icon} fillRule="evenodd" fill="var(--bv-code-value)" transform="matrix(1.9 .85 -1.9 .85 80 24)" />
+                  </svg>
+                </div>
+                <div className="plugin-copy">
+                  <small>{category}</small>
+                  <h3>{title} <span aria-hidden>↗</span></h3>
+                  <p>{description}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+          <div className="actions">
+            <Link className="primary" href="/plugins">View all plugins →</Link>
+            <Link className="guide" href="/docs/plugins/authoring">Write a plugin →</Link>
           </div>
         </div>
-        <PluginOrbit />
       </section>
-    </div>
+
+      <section id="resources" aria-labelledby="resources-title">
+        <div className="bv-inner split">
+          <div>
+            <h2 id="resources-title">Start a project</h2>
+            <p className="lead">
+              The quick start uses Node.js 24.22.1 or later and an OpenAI API key.
+              Beavory is an early 0.x SDK, so APIs can change between releases.
+            </p>
+            <Link className="guide" href="/docs/installation">Add to an existing app →</Link>
+          </div>
+          <nav aria-label="Resources">
+            {RESOURCES.map(([label, detail, href]) => (
+              <Link key={href} href={href}>
+                <strong>{label}</strong>
+                <span>{detail}</span>
+                <span aria-hidden>{href === GITHUB ? "↗" : "→"}</span>
+              </Link>
+            ))}
+          </nav>
+        </div>
+      </section>
+    </>
   );
 }
 
 const FOOTER_LINKS = {
-  Explore: [
-    ["Workflows", "/#workflows"],
-    ["Plugins", "/plugins"],
-    ["Knowledge", "/docs/rag"],
-    ["Observability", "/docs/integrations/opentelemetry"],
+  Product: PRODUCTS.map(({ name, href }) => [name, href]),
+  Framework: [
+    ["Agents", "/docs/agents"],
+    ["Tools", "/docs/agents/tools"],
+    ["Sessions and threads", "/docs/sessions"],
+    ["Graphs", "/docs/graph"],
+  ],
+  Plugins: [
+    ["Marketplace", "/plugins"],
+    ["Workspace", "/docs/plugins/workspace-tools"],
+    ["Code Mode", "/docs/plugins/code-mode"],
+    ["Build a plugin", "/docs/plugins/authoring"],
   ],
   Resources: [
-    ["Documentation", "/docs"],
-    ["Access controls", "/docs/server/auth"],
-    ["GitHub ↗", GITHUB],
-    ["Releases ↗", `${GITHUB}/releases`],
+    ["Docs", "/docs"],
+    ["Quick start", "/docs/quick-start"],
+    ["API reference", "/docs/reference/agent"],
+    ["CLI guide", "/docs/cli"],
+  ],
+  Project: [
+    ["GitHub", GITHUB],
+    ["Releases", `${GITHUB}/releases`],
+    ["Issues", `${GITHUB}/issues`],
+    ["Contributing", `${GITHUB}/blob/main/CONTRIBUTING.md`],
   ],
 };
 
-export function Footer({ backdrop = true }: { backdrop?: boolean }) {
+export function Footer() {
   return (
-    <footer className={`${BLEED} -mb-[14px] isolate overflow-hidden ${backdrop ? "border-t border-fg/15" : "home-footer"}`}>
-      {backdrop && <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[840px] opacity-75 [mask-image:linear-gradient(transparent,black_44%)]">
-        <PixelVortex />
-      </div>}
-      <div className="mx-auto max-w-6xl px-6 pt-20 sm:px-10 lg:pt-28">
-        <div className="grid gap-14 md:grid-cols-2 md:items-center">
-          <div>
-            <div className="flex items-center gap-4 font-display text-[clamp(86px,11vw,168px)] leading-[0.85] font-medium tracking-tight uppercase">
-              Tessar<span className="text-[0.42em] text-accent" aria-hidden>✦</span>
-            </div>
-            <div className="mt-8 flex flex-wrap items-center gap-6 text-xs">
-              <Link href="/docs/quick-start" className="glow-border bg-accent px-6 py-4 font-medium uppercase tracking-widest text-black hover:bg-[#ff8957]">
-                Get started →
-              </Link>
-              <Link href="/docs/agents" className={LINK}>Meet the agent ↗</Link>
-            </div>
-          </div>
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-5">
-            {Object.entries(FOOTER_LINKS).map(([group, links]) => (
-              <div key={group}>
-                <h3 className="mb-5 text-xs tracking-widest text-[#ff8957] uppercase">{group}</h3>
-                <ul className="space-y-3 text-xs text-fg/85 sm:text-sm">
-                  {links.map(([label, href]) => (
-                    <li key={href}><Link href={href} className="hover:text-accent">{label}</Link></li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </nav>
+    <footer className="site-footer">
+      <div className="bv-inner">
+        <Link className="footer-brand" href="/" aria-label="Beavory home">
+          <Wordmark />
+        </Link>
+        <div className="footer-newsletter">
+          <label htmlFor="footer-email">Release notes by email <small>Coming soon</small></label>
+          <input id="footer-email" type="email" placeholder="you@example.com" />
+          <button type="button" disabled>Subscribe</button>
         </div>
-        {!backdrop && (
-          <div aria-hidden className="sunset">
-            <svg viewBox="0 0 32 24" shapeRendering="crispEdges">
-              <path fill="currentColor" d="M12 0h8v1h3v1h2v2h2v2h2v2h1v2h1v3h1v11H0V13h1v-3h1V8h1V6h2V4h2V2h2V1h3z" />
-              <path d="M0 10h32v1H0zM0 14h32v1H0zM0 18h32v2H0z" />
-            </svg>
-            <div className="ridge" />
-          </div>
-        )}
-        <div className={`${backdrop ? "mt-32 sm:mt-48" : "mt-10"} flex flex-wrap items-center justify-between gap-4 border-t border-fg/20 py-8 text-xs text-fg/85`}>
-          <span>© Tessar</span>
-          <Link href={`${GITHUB}/blob/main/LICENSE`} className="hover:text-accent">Apache 2.0</Link>
-          <a href="#top" className="hover:text-accent">Back to top ↑</a>
+        <nav aria-label="Footer">
+          {Object.entries(FOOTER_LINKS).map(([group, links]) => (
+            <div key={group}>
+              <h2>{group}</h2>
+              {links.map(([label, href]) => (
+                <Link key={href} href={href}>
+                  {label}{href.startsWith("https:") && <span aria-hidden> ↗</span>}
+                </Link>
+              ))}
+            </div>
+          ))}
+        </nav>
+        <div className="footer-meta">
+          <span>© Beavory</span>
+          <a href={`${GITHUB}/blob/main/LICENSE`}>Apache 2.0</a>
+          <a href="#top">Back to top ↑</a>
         </div>
       </div>
     </footer>

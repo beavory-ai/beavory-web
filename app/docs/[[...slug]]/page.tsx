@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/docs/[[...slug]]"
   if (!page) notFound();
 
   const section = page.url.startsWith("/docs/reference/") ? "API Reference" : "Docs";
-  return pageMetadata(page.url, `${page.data.title} | Tessar ${section}`, page.data.description);
+  return pageMetadata(page.url, `${page.data.title} | Beavory ${section}`, page.data.description);
 }
 
 export default function Page({ params }: PageProps<"/docs/[[...slug]]">) {

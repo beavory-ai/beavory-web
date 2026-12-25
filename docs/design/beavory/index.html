@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Beavory · Bảng màu Paddle</title>
+<style id="tokens">/* Beavory / Paddle
+   Apply data-theme="light" or data-theme="dark" on <html>.
+   No attribute follows the device preference. All tokens are scoped to --bv-.
+   Pair --bv-brand with --bv-on-brand. On white, use --bv-brand-text for text.
+*/
+:root {
+  --bv-yellow-50: #FFFBE6;
+  --bv-yellow-100: #FFF3BA;
+  --bv-yellow-200: #FFE880;
+  --bv-yellow-300: #FFDE52;
+  --bv-yellow-400: #FFD629;
+  --bv-yellow-500: #FFCC00;
+  --bv-yellow-600: #E6B300;
+  --bv-yellow-700: #AD7D00;
+  --bv-yellow-800: #805800;
+  --bv-yellow-900: #5B3D00;
+  --bv-yellow-950: #382600;
+  --bv-slate-0: #FFFFFF;
+  --bv-slate-50: #F6F7F9;
+  --bv-slate-100: #EBEDF0;
+  --bv-slate-200: #D9DDE2;
+  --bv-slate-300: #BEC5CD;
+  --bv-slate-400: #9CA6B2;
+  --bv-slate-500: #737E8B;
+  --bv-slate-600: #535E6B;
+  --bv-slate-700: #38424D;
+  --bv-slate-800: #272E36;
+  --bv-slate-850: #1C2127;
+  --bv-slate-900: #111418;
+  --bv-slate-950: #0B0D10;
+}
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --bv-brand: #FFCC00;
+  --bv-on-brand: #111418;
+  --bv-brand-hover: #FFD629;
+  --bv-brand-pressed: #E6B300;
+  --bv-bg: #F6F7F9;
+  --bv-surface: #FFFFFF;
+  --bv-raised: #EBEDF0;
+  --bv-border: #D9DDE2;
+  --bv-border-strong: #737E8B;
+  --bv-text: #111418;
+  --bv-muted: #535E6B;
+  --bv-brand-soft: #FFFBE6;
+  --bv-brand-text: #805800;
+  --bv-focus: #805800;
+  --bv-link: #006B65;
+  --bv-success: #14723F;
+  --bv-warning: #915000;
+  --bv-danger: #B42335;
+  --bv-info: #235ABA;
+  --bv-code: #111418;
+  --bv-code-text: #F6F7F9;
+  --bv-code-key: #FFD629;
+  --bv-code-value: #67DECE;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bv-brand: #FFCC00;
+  --bv-on-brand: #111418;
+  --bv-brand-hover: #FFD629;
+  --bv-brand-pressed: #E6B300;
+  --bv-bg: #111418;
+  --bv-surface: #1C2127;
+  --bv-raised: #272E36;
+  --bv-border: #38424D;
+  --bv-border-strong: #9CA6B2;
+  --bv-text: #F6F7F9;
+  --bv-muted: #BEC5CD;
+  --bv-brand-soft: #382600;
+  --bv-brand-text: #FFCC00;
+  --bv-focus: #FFD629;
+  --bv-link: #67DECE;
+  --bv-success: #7BDBA2;
+  --bv-warning: #FFB66B;
+  --bv-danger: #FF8A96;
+  --bv-info: #91BCFF;
+  --bv-code: #0B0D10;
+  --bv-code-text: #F6F7F9;
+  --bv-code-key: #FFD629;
+  --bv-code-value: #67DECE;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bv-brand: #FFCC00;
+    --bv-on-brand: #111418;
+    --bv-brand-hover: #FFD629;
+    --bv-brand-pressed: #E6B300;
+    --bv-bg: #111418;
+    --bv-surface: #1C2127;
+    --bv-raised: #272E36;
+    --bv-border: #38424D;
+    --bv-border-strong: #9CA6B2;
+    --bv-text: #F6F7F9;
+    --bv-muted: #BEC5CD;
+    --bv-brand-soft: #382600;
+    --bv-brand-text: #FFCC00;
+    --bv-focus: #FFD629;
+    --bv-link: #67DECE;
+    --bv-success: #7BDBA2;
+    --bv-warning: #FFB66B;
+    --bv-danger: #FF8A96;
+    --bv-info: #91BCFF;
+    --bv-code: #0B0D10;
+    --bv-code-text: #F6F7F9;
+    --bv-code-key: #FFD629;
+    --bv-code-value: #67DECE;
+  }
+}
+</style>
+<style>
+*{box-sizing:border-box}body{margin:0;color:var(--bv-text);background:var(--bv-bg);font:16px/1.5 Inter,Arial,sans-serif}main,header,footer{width:min(1100px,91%);margin:auto}header,footer,.row,.brand,.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding:24px 0;border-bottom:1px solid var(--bv-border)}.brand{font-size:26px;letter-spacing:-1.5px;font-weight:750;gap:8px}.brand svg{background:#111418;border-radius:8px;padding:4px}button,select,a{font:inherit;color:inherit;cursor:pointer}button{border:0}a,select{color:var(--bv-link)}button,select{font-size:14px;font-weight:600;background:var(--bv-surface);border-radius:8px;padding:10px 14px}select,.switch{border:1px solid var(--bv-border-strong);color:var(--bv-text)}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--bv-focus);outline-offset:4px}.action{background:var(--bv-brand);color:var(--bv-on-brand);padding:13px 22px}.action:hover{background:var(--bv-brand-hover)}.action:active{background:var(--bv-brand-pressed)}
+.hero{display:grid;grid-template-columns:3fr 2fr;border-radius:18px;background:var(--bv-surface);overflow:hidden;margin:36px 0 46px}.copy{padding:clamp(24px,4vw,54px)}.art{background:#ffcc00;display:grid;place-items:center;min-height:200px}.art svg{width:55%;max-height:250px}h1,h2{letter-spacing:-.045em;line-height:1.1;margin:0}h1{font-size:clamp(36px,4vw,62px);margin:17px 0}h2{font-size:26px}p{color:var(--bv-muted);margin:10px 0 24px;max-width:60ch}small,code,.swatch span,.value{font:13px/1.5 ui-monospace,monospace}small{color:var(--bv-brand-text);letter-spacing:.1em}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin:18px 0 36px}.swatch{text-align:left;padding:0 0 12px;border:1px solid var(--bv-border);overflow:hidden;background:var(--bv-surface)}.swatch:hover{border-color:var(--bv-border-strong)}.swatch i{display:block;height:74px;background:var(--color);border-bottom:1px solid var(--bv-border);margin-bottom:10px}.swatch span,.swatch b{display:block;padding:0 12px}.value{color:var(--bv-muted)}.swatch b{font-size:15px;letter-spacing:-.3px}.ramp{display:flex;flex-wrap:wrap;overflow:hidden;border-radius:10px;margin:16px 0 36px}.ramp button{border-radius:0;flex:1 0 80px;padding:22px 4px}.ramp button:focus-visible{outline:3px double currentColor;outline-offset:-6px}.ramp button:hover{text-decoration:underline}.ramp span{display:block;font:12px/1.8 monospace}.note{background:var(--bv-brand-soft);color:var(--bv-brand-text);padding:18px 22px;border-radius:10px;margin-bottom:40px}footer{padding:20px 0 46px;border-top:1px solid var(--bv-border);color:var(--bv-muted)}output{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--bv-brand);color:#111418;font-weight:700;padding:10px 20px;border-radius:10px;width:max-content;max-width:94%}output:empty{display:none}@media(max-width:650px){.hero{grid-template-columns:1fr}.art{grid-row:1}.art svg{width:156px}.grid{grid-template-columns:repeat(2,1fr);gap:8px}.swatch span,.swatch b{padding:0 7px}.swatch span{font-size:11px}.swatch b{font-size:14px}.controls{gap:8px}.row{align-items:start}.controls a{font-size:14px}header{padding:16px 0}.hero{margin-top:20px}}
+</style>
+<header><div class="brand"><svg width="42" height="42" viewBox="0 0 64 64" aria-hidden="true"><g fill="#FFCC00" fill-rule="evenodd">
+    <path d="M16 54A14 14 0 0 1 2 40V30A14 14 0 0 1 16 44Z"/>
+    <path d="M22 54V36Q22 26 34 22Q34 10 46 10V16A16 16 0 0 1 62 32Q62 36 56 36V44H48V36H44A8 8 0 0 1 36 28V40Q36 50 46 54Z"/>
+  </g></svg>beavory</div><button class="switch" id="mode">Chuyển sang nền sáng</button></header>
+<main><section class="hero"><div class="copy"><small>PADDLE &nbsp; / &nbsp; #FFCC00</small><h1>Vàng công trường</h1><p>Dùng vàng cho Paddle và nút chính. Chữ than trên nền vàng cho độ tương phản 12,2∶1. Trên nền trắng, dùng logo than hoặc đặt Paddle vàng trong ô màu than.</p><div class="controls"><button class="action" id="download">Tải beavory.css ↓</button><a href="#scales">Xem dải màu</a></div></div><div class="art"><svg viewBox="0 0 64 64" role="img" aria-label="Beavory Paddle"><g fill="#111418" fill-rule="evenodd">
+    <path d="M16 54A14 14 0 0 1 2 40V30A14 14 0 0 1 16 44Z"/>
+    <path d="M22 54V36Q22 26 34 22Q34 10 46 10V16A16 16 0 0 1 62 32Q62 36 56 36V44H48V36H44A8 8 0 0 1 36 28V40Q36 50 46 54Z"/>
+  </g></svg></div></section>
+<div class="row"><h2 id="title">Giao diện tối</h2><label>Bấm ô màu để sao chép &nbsp;<select id="format"><option value="hex">Mã HEX</option><option value="var">Biến CSS</option></select></label></div>
+<section id="roles"></section>
+<div class="note">Dùng viền đậm cho ô nhập liệu. Khi đặt tiêu điểm bàn phím, chừa khoảng cách 3 px giữa nút và vòng viền. Luôn kèm nhãn hoặc biểu tượng cho trạng thái.</div>
+<section id="scales"></section>
+</main><footer><code>Beavory / Paddle</code><button class="switch" id="copyCss">Sao chép toàn bộ CSS</button></footer><output role="status" aria-live="polite"></output>
+<script>
+const palette={"light":{"brand":"#FFCC00","on-brand":"#111418","brand-hover":"#FFD629","brand-pressed":"#E6B300","bg":"#F6F7F9","surface":"#FFFFFF","raised":"#EBEDF0","border":"#D9DDE2","border-strong":"#737E8B","text":"#111418","muted":"#535E6B","brand-soft":"#FFFBE6","brand-text":"#805800","focus":"#805800","link":"#006B65","success":"#14723F","warning":"#915000","danger":"#B42335","info":"#235ABA","code":"#111418","code-text":"#F6F7F9","code-key":"#FFD629","code-value":"#67DECE"},"dark":{"brand":"#FFCC00","on-brand":"#111418","brand-hover":"#FFD629","brand-pressed":"#E6B300","bg":"#111418","surface":"#1C2127","raised":"#272E36","border":"#38424D","border-strong":"#9CA6B2","text":"#F6F7F9","muted":"#BEC5CD","brand-soft":"#382600","brand-text":"#FFCC00","focus":"#FFD629","link":"#67DECE","success":"#7BDBA2","warning":"#FFB66B","danger":"#FF8A96","info":"#91BCFF","code":"#0B0D10","code-text":"#F6F7F9","code-key":"#FFD629","code-value":"#67DECE"},"yellow":{"50":"#FFFBE6","100":"#FFF3BA","200":"#FFE880","300":"#FFDE52","400":"#FFD629","500":"#FFCC00","600":"#E6B300","700":"#AD7D00","800":"#805800","900":"#5B3D00","950":"#382600"},"slate":{"0":"#FFFFFF","50":"#F6F7F9","100":"#EBEDF0","200":"#D9DDE2","300":"#BEC5CD","400":"#9CA6B2","500":"#737E8B","600":"#535E6B","700":"#38424D","800":"#272E36","850":"#1C2127","900":"#111418","950":"#0B0D10"}}
+const q=s=>document.querySelector(s),root=document.documentElement;
+const names={'brand':'Vàng chủ đạo','on-brand':'Chữ trên vàng','brand-hover':'Di chuột','brand-pressed':'Khi nhấn','brand-soft':'Nền nhấn nhẹ','brand-text':'Chữ nhấn','bg':'Nền trang','surface':'Thẻ, thanh menu','raised':'Nền phụ','text':'Chữ chính','muted':'Chữ phụ','link':'Liên kết','border':'Đường phân cách','border-strong':'Viền đậm','focus':'Viền tiêu điểm','success':'Thành công','warning':'Cảnh báo','danger':'Lỗi','info':'Thông tin','code':'Nền khối mã','code-text':'Chữ trong mã','code-key':'Từ khóa','code-value':'Giá trị'}
+function render(){
+const mode=root.dataset.theme,t=palette[mode],dark=mode==='dark'
+q('#mode').textContent=dark?'Chuyển sang nền sáng':'Chuyển sang nền tối'
+q('#title').textContent=dark?'Giao diện tối':'Giao diện sáng'
+q('#roles').innerHTML=[['brand','on-brand','brand-hover','brand-pressed','brand-soft','brand-text'],['bg','surface','raised','text','muted','link','border','border-strong','focus'],['success','warning','danger','info'],['code','code-text','code-key','code-value']].map((keys,i)=>(i?'<h2>'+['','Nền, chữ và viền','Trạng thái','Khối mã'][i]+'</h2>':'')+'<div class="grid">'+keys.map(k=>'<button class="swatch" data-key="'+k+'" data-hex="'+t[k]+'"><i style="--color:'+t[k]+'"></i><b>'+names[k]+'</b><span class="value">--bv-'+k+'</span><span>'+t[k]+'</span></button>').join('')+'</div>').join('')
+}
+q('#scales').innerHTML=['yellow','slate'].map(k=>'<h2>'+(k==='yellow'?'Dải vàng':'Dải xám')+'</h2><div class="ramp">'+Object.entries(palette[k]).map(([id,c])=>'<button data-key="'+k+'-'+id+'" data-hex="'+c+'" style="background:'+c+';color:'+ (+id>=(k==='yellow'?800:600)?'#fff':'#000000')+'">'+id+'<span>'+c+'</span></button>').join('')+'</div>').join('')
+q('#mode').onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';render()}
+let timer
+async function copy(value){
+let ok=false
+try{await navigator.clipboard.writeText(value);ok=true}catch{
+let ta=document.createElement('textarea');ta.value=value;ta.style.position='fixed';ta.style.top='0';document.body.append(ta);ta.select();try{ok=document.execCommand('copy')}catch{}ta.remove()}
+if(!ok){prompt('Sao chép nội dung',value);return}
+q('output').textContent='Đã sao chép '+(value.length>100?'beavory.css':value);clearTimeout(timer);timer=setTimeout(()=>q('output').textContent='',2200)
+}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-key]');if(a)copy(q('#format').value==='hex'?a.dataset.hex:'var(--bv-'+a.dataset.key+')')})
+q('#copyCss').onclick=()=>copy(q('#tokens').textContent)
+q('#download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([q('#tokens').textContent],{type:'text/css'}));a.download='beavory.css';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+render()
+</script></html>

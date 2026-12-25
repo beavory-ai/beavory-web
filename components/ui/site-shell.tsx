@@ -1,16 +1,12 @@
 import type { ReactNode } from "react";
-import Backdrop from "@/components/ui/backdrop";
-import Nav from "@/components/ui/nav";
+import Nav from "./nav";
+import "./site.css";
 
-export default function SiteShell({ children, backdrop = true }: { children: ReactNode; backdrop?: boolean }) {
+export default function SiteShell({ children }: { children: ReactNode }) {
   return (
-    <>
-      <div className="frame" />
-      <div className="site-shell relative isolate flex min-h-svh flex-col p-[14px]">
-        {backdrop && <Backdrop />}
-        <Nav />
-        {children}
-      </div>
-    </>
+    <div id="top" className="site-shell">
+      <Nav />
+      {children}
+    </div>
   );
 }

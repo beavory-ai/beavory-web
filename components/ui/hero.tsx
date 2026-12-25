@@ -1,43 +1,79 @@
+import { highlight } from "fumadocs-core/highlight";
 import Link from "next/link";
+import CopyExample from "./copy-example";
 
-const btn =
-  "glow-border px-3 py-4 min-[480px]:px-8 text-[11px] sm:text-[13px] uppercase tracking-[0.12em] transition-colors";
+const EXAMPLE = `import { Agent } from "@beavory/core";
+import { createTool } from "@beavory/core/tool";
+import { OpenAIChat } from "@beavory/openai";
+import { z } from "zod";
 
-const Hero = () => (
-  <section className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-5 text-center">
-    <p className="mb-6 flex items-center gap-3 text-base font-medium uppercase tracking-[0.32em] text-fg">
-      <span aria-hidden className="text-accent">✦</span>Tessar
-    </p>
+const getOrder = createTool({
+  name: "get_order",
+  description: "Look up an order by its number.",
+  inputSchema: z.object({ orderId: z.string() }),
+  execute: ({ orderId }) => ({ orderId, status: "shipped" }),
+});
 
-    <h1 className="font-display text-[clamp(52px,6vw,92px)] font-medium uppercase leading-[0.94] tracking-tight">
-      AI agents.{" "}
-      <br />
-      <span className="text-accent">Your rules.</span>
-    </h1>
+const support = new Agent({
+  id: "support",
+  model: new OpenAIChat({
+    apiKey: process.env.OPENAI_API_KEY!,
+    model: process.env.OPENAI_MODEL!,
+  }),
+  instructions: "Use get_order to check orders.",
+  tools: { get_order: getOrder },
+});
 
-    <p className="mt-5 max-w-[min(78vw,39rem)] text-balance text-[14px] leading-relaxed text-fg/65 sm:text-[15px]">
-      Bring AI agents into your product with Tessar. Set access rules,
-      decide when people step in and trace each run.
-    </p>
+const result = await support.generate("Where is order 42?");
+if (result.status !== "completed") {
+  throw new Error(result.error?.message ?? result.status);
+}
+for (const message of result.messages) {
+  for (const part of message.content) {
+    if (part.type === "text") console.log(part.text);
+  }
+}`;
 
-    <div className="mt-7 flex flex-wrap justify-center items-center gap-3">
-      <a
-        href="#workflows"
-        className={`${btn} bg-accent font-medium text-black hover:bg-[#ff8957]`}
-      >
-        Explore Tessar
-      </a>
-      <Link
-        href="/docs/quick-start"
-        className={`${btn} border border-fg/30 hover:text-accent`}
-      >
-        Get started
-      </Link>
-    </div>
-    <svg aria-hidden viewBox="0 0 28 20" className="absolute -bottom-16 w-6 fill-fg/55 motion-safe:animate-pulse">
-      <path d="M0 0h4v4h4v4h4v4h4V8h4V4h4V0h4v4h-4v4h-4v4h-4v4h-4v-4H8V8H4V4H0Z" />
-    </svg>
-  </section>
-);
+export default async function Hero() {
+  const example = await highlight(EXAMPLE, {
+    lang: "ts",
+    components: {
+      pre: ({ children }) => <pre tabIndex={0} aria-label="TypeScript example">{children}</pre>,
+    },
+  });
 
-export default Hero;
+  return (
+    <section id="overview" aria-labelledby="overview-title">
+      <div className="bv-inner">
+        <div className="split">
+          <div>
+            <h1 id="overview-title">Small core. Modular agents.</h1>
+            <p className="lead">
+              Build AI agents in Node.js with Beavory. Connect a model to your
+              functions, then add plugins for storage, logging or workspace access.
+            </p>
+            <div className="actions">
+              <Link className="primary" href="/docs/quick-start">Get started <span aria-hidden>→</span></Link>
+              <Link className="secondary" href="/plugins">View plugins</Link>
+            </div>
+            <nav className="topics" aria-label="On this page">
+              <a href="#build">What you can build</a>
+              <a href="#architecture">Architecture</a>
+              <a href="#observability">Observability</a>
+              <a href="#plugins">Plugins</a>
+              <a href="#resources">Resources</a>
+            </nav>
+          </div>
+          <div className="example">
+            <div className="example-title">
+              <span><b>TS</b> agent.ts</span>
+              <CopyExample code={EXAMPLE} />
+            </div>
+            {example}
+            <Link href="/docs/installation">Install packages and set up your API key <span aria-hidden>→</span></Link>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

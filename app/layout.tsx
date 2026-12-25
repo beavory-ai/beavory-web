@@ -1,39 +1,27 @@
 import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata } from "next";
-import { Barlow_Condensed, Bricolage_Grotesque, Geist_Mono } from "next/font/google";
+import { Inter, Manrope } from "next/font/google";
+import "../public/web/beavory.css";
 import "./globals.css";
 
-const mono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-const display = Barlow_Condensed({
-  variable: "--font-barlow",
-  subsets: ["latin"],
-  weight: ["300", "400", "500"],
-});
-
-const tessera = Bricolage_Grotesque({
-  variable: "--font-bricolage",
-  subsets: ["latin"],
-});
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Tessar | Anything can be a plugin",
-  description: "An open-source SDK for building CLI agents and embedding agents in applications. Start with an Agent, add plugins when you need them.",
+  title: "Beavory | Open-source TypeScript framework for AI agents",
+  description: "Build AI agents for Node.js apps and command-line tools. Add plugins, save conversations and trace agent runs.",
+  icons: { icon: { url: "/icons/favicon.svg", type: "image/svg+xml" } },
 };
 
 const RootLayout = ({ children }: LayoutProps<"/">) => (
-  <html
-    lang="en"
-    className={`${mono.variable} ${display.variable} ${tessera.variable} dark antialiased`}
-    style={{ colorScheme: "dark" }}
-    suppressHydrationWarning
-  >
+  <html lang="en" className={`${inter.variable} ${manrope.variable} antialiased`} suppressHydrationWarning>
     <body className="flex min-h-svh flex-col" suppressHydrationWarning>
-      {/* The site is always dark, so the theme provider (and its inline script) is off. */}
-      <RootProvider theme={{ enabled: false }} search={{ options: { type: "static", api: "/api/search.json" } }}>{children}</RootProvider>
+      <RootProvider
+        theme={{ attribute: ["class", "data-theme"] }}
+        search={{ options: { type: "static", api: "/api/search.json" } }}
+      >
+        {children}
+      </RootProvider>
     </body>
   </html>
 );
