@@ -9,7 +9,7 @@ Without authentication, every Beavory route is open to anyone who can reach the 
 
 Install the JWT provider:
 
-```sh
+```npm
 npm install @beavory/auth-jwt
 ```
 

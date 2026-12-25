@@ -133,7 +133,7 @@ const readOnly: Plugin = {
 };
 ```
 
-There is no base class to extend. Pass instances in the Controller's `plugins` option.
+There is no base class to extend. Pass instances in the Controller's `plugins` option. To write a complete plugin step by step, follow [Build a plugin](/docs/plugins/plugins-and-hooks/build).
 
 ### Setup and cleanup
 
@@ -170,11 +170,12 @@ Everything goes through the `beavory` argument of `setup()`:
 | `beavory.interruptions.register(definition)` | A question a decision hook can ask a person | [Ask a person before a tool runs](/docs/plugins/plugins-and-hooks/suspend-and-resume#ask-a-person-before-a-tool-runs) |
 | `beavory.state.define(definition)` | JSON state saved with the conversation's checkpoints | [Keep state between turns](/docs/plugins/plugins-and-hooks/state) |
 | `beavory.effects.register(definition)` | External work that runs at most once per key within a Thread, even across restarts | [Run external work once](/docs/plugins/plugins-and-hooks/state#effects) |
-| `beavory.models.register(provider)` | A model provider the Agent or a hook can select | [Model provider](/docs/reference/model-provider) |
-| `beavory.storage.register(backend)` | The Controller's storage backend. Only one per Controller. | [Storage](/docs/integrations/storage) |
-| `beavory.storage.records` | Independent JSON records on that backend, outside conversation history, typed by `defineRecord` definitions | [Plugin reference](/docs/reference/plugin#storagerecords) |
-| `beavory.agent.register(agent)` | Another Agent the plugin owns, for example a subagent | [Plugin reference](/docs/reference/plugin#agentregister) |
-| `beavory.emit(event, payload)` | Dispatches an event, including your own custom events | [Custom events](/docs/reference/plugin#custom-events) |
+| `beavory.models.register(provider)` | A model provider the Agent or a hook can select | [Bring a model provider](/docs/plugins/plugins-and-hooks/extend#bring-a-model-provider) |
+| `beavory.storage.register(backend)` | The Controller's storage backend. Only one per Controller. | [Bring a database](/docs/plugins/plugins-and-hooks/extend#bring-a-database) |
+| `beavory.storage.records` | Independent JSON records on that backend, outside conversation history, typed by `defineRecord` definitions | [Remember facts across conversations](/docs/plugins/plugins-and-hooks/state#remember-facts-across-conversations) |
+| `beavory.agent.register(agent)` | Another Agent the plugin owns, for example a subagent | [Bring another Agent](/docs/plugins/plugins-and-hooks/extend#bring-another-agent) |
+| `beavory.emit(event, payload)` | Dispatches an event, including your own custom events | [Announce that something happened](/docs/plugins/plugins-and-hooks/extend#announce-that-something-happened) |
+| `beavory.registry.register(kind, id, value)` | A service other plugins can use | [Share a service](/docs/plugins/plugins-and-hooks/extend#share-a-service) |
 | `beavory.defer(cleanup)` | Work to run when the plugin is disposed | Above |
 
 Every registration has a kind and an ID: the tool name, the interruption ID, the plugin ID and so on. Registering the same kind and ID twice, from one plugin or two, throws `RegistrationConflict`. The Agent's own tools count too, so a plugin cannot register a tool named like one of the Agent's. Prefix IDs with your plugin ID (`support-policy:limit`) to avoid clashes.
@@ -218,15 +219,16 @@ Pass a `MockModel` from `@beavory/core/testing` as your Agent's model, as the [q
 
 | Page | What it covers |
 | --- | --- |
+| [Build a plugin](/docs/plugins/plugins-and-hooks/build) | Write a real plugin step by step, with tests. |
 | [Hooks](/docs/plugins/plugins-and-hooks/hooks) | Change prompts, block tool calls, control the loop and guard Sessions. |
 | [Suspend and resume](/docs/plugins/plugins-and-hooks/suspend-and-resume) | Ask a person before any tool runs, from a hook. |
 | [State and effects](/docs/plugins/plugins-and-hooks/state) | Let a plugin remember values, and run outside work only once. |
+| [Agents, models and storage](/docs/plugins/plugins-and-hooks/extend) | Bring an Agent, a model provider or a database in a plugin, and let plugins work together. |
 
 ## Related
 
 | Goal | Start here |
 | --- | --- |
-| Copy a working plugin: environment context, tool approval, blocking a tool | [Example plugins](/docs/plugins/examples) |
 | Log every run | [Logger](/docs/plugins/logger) |
 | Load plugins from a directory or npm, or publish one | [Package and load plugins](/docs/plugins/authoring) |
 | See every event, its payload and its kind | [Events and hooks](/docs/reference/events-and-hooks) |

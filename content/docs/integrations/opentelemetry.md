@@ -11,7 +11,7 @@ Prerequisites: an Agent from the [quick start](/docs/quick-start) and an account
 
 ## 1. Install
 
-```sh
+```npm
 npm install @beavory/core @beavory/openai @beavory/opentelemetry
 ```
 

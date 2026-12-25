@@ -112,7 +112,7 @@
 /docs/agents/tools/concurrency /docs/agents/tools#run-tools-at-the-same-time-or-one-at-a-time 301
 /docs/agents/tools/cancellation /docs/agents/tools#stop-work-when-the-execution-is-cancelled 301
 /docs/agents/tools/progress /docs/agents/tools#report-progress-and-stream-tool-events 301
-/docs/agents/tools/agents-as-tools /docs/agents/tools#call-another-agent-from-a-tool 301
+/docs/agents/tools/agents-as-tools /docs/agents/tools#agents-as-tools 301
 /docs/agents/tools/hooks /docs/agents/tools#run-logic-around-tool-calls 301
 /docs/agents/tools/recovery /docs/agents/tools#recover-a-tool-call 301
 /docs/agents/cancel /docs/agents/signals#cancel-a-run 301
@@ -120,3 +120,7 @@
 /docs/client/reconnect /docs/client/sessions#reconnect 301
 /docs/client/suspend-and-resume /docs/client/sessions#suspend-and-resume 301
 /docs/plugins/sandbox/custom /docs/plugins/sandbox#write-your-own 301
+/docs/plugins/examples /docs/plugins/plugins-and-hooks/build 301
+/docs/cli/create /docs/cli#create-a-project 301
+/docs/cli/generate /docs/cli#generate-files 301
+/docs/cli/graphs /docs/cli#run-graphs 301

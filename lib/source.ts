@@ -1,8 +1,17 @@
 import { loader } from "fumadocs-core/source";
 import { withMethods } from "./method-tree";
+import { remarkMdxFiles, remarkSteps } from "fumadocs-core/mdx-plugins";
+import { applyMdxPreset } from "fumadocs-mdx/config";
 import { defineDocs } from "fumadocs-mdx/macro";
+import { remarkAlerts } from "./remark-alerts.mjs";
 
-const docs = defineDocs({ dir: "content/docs" });
+const docs = defineDocs({
+  dir: "content/docs",
+  docs: {
+    // Plain Markdown that GitHub shows too: `files` blocks, `### 1. Title` headings and `> [!NOTE]` quotes.
+    mdxOptions: applyMdxPreset({ remarkPlugins: [remarkMdxFiles, remarkSteps, remarkAlerts] }),
+  },
+});
 
 export const source = loader({
   baseUrl: "/docs",

@@ -11,7 +11,7 @@ A graph runs a workflow as a set of steps, called nodes, that share one typed st
 
 This graph, `report`, researches a topic with one Agent and summarizes the notes with a second one. If the notes are too thin, it goes back to research. Install the package in a project created with `npx @beavory/cli new` (see [Installation](/docs/installation)):
 
-```sh
+```npm
 npm install @beavory/graph
 ```
 

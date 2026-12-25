@@ -1,6 +1,6 @@
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/notebook/page";
 import { findNeighbour } from "fumadocs-core/page-tree";
-import mdxComponents from "fumadocs-ui/mdx";
+import mdxComponents from "@/lib/mdx-components";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { pageMetadata } from "@/lib/metadata";

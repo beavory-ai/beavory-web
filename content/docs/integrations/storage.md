@@ -9,7 +9,7 @@ Prerequisites: [Sessions](/docs/sessions) and [Storage overview](/docs/storage).
 
 ## 1. Install a backend
 
-```sh
+```npm
 npm install @beavory/core @beavory/libsql libsql@0.5.29
 ```
 

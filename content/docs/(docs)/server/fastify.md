@@ -9,7 +9,7 @@ description: Register Beavory's HTTP and SSE routes as a plugin in an existing F
 
 Start from the runtime in `src/index.ts`, as in [Serve agents over HTTP](/docs/server#quickstart), and install Fastify:
 
-```sh
+```npm
 npm install @beavory/server fastify
 ```
 

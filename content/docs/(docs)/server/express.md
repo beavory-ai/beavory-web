@@ -9,7 +9,7 @@ description: Mount Beavory's HTTP and SSE routes in an existing Express app with
 
 Start from the runtime in `src/index.ts`, as in [Serve agents over HTTP](/docs/server#quickstart), and install Express:
 
-```sh
+```npm
 npm install @beavory/server express
 ```
 

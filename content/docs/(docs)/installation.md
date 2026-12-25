@@ -119,7 +119,7 @@ There are two ways to run your TypeScript: let Node run the `.ts` files directly
 
 Node 24 strips type annotations and runs the result. It does not read `tsconfig.json` and does not check types, so add TypeScript to catch mistakes before you run:
 
-```sh
+```npm
 npm install -D typescript @types/node
 ```
 
