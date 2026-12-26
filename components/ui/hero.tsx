@@ -15,7 +15,7 @@ const agent = new Agent({
 });
 
 const result = await agent.generate("How do I return an order?");
-console.log(result.error ?? result.messages.at(-1)?.content);`;
+console.log(result.error ?? result.text);`;
 
 export default async function Hero() {
   const example = await highlight(EXAMPLE, {
