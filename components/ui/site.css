@@ -89,7 +89,9 @@ html:has(.site-shell) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: center;
-  padding-block: clamp(48px, 7vw, 96px);
+  min-height: calc(100vh - var(--nav-offset));
+  min-height: calc(100dvh - var(--nav-offset));
+  padding-block: clamp(24px, 5vh, 48px);
   border-bottom: 1px solid var(--bv-border);
 }
 
@@ -176,7 +178,6 @@ p + .guide { margin-top: 16px; }
   border-top: 1px solid var(--bv-slate-700);
   font: 500 .83rem/1.5 var(--font-inter), sans-serif;
 }
-.framework #overview { padding-block: 32px; }
 .topics {
   display: flex;
   flex-wrap: wrap;
@@ -346,7 +347,6 @@ p + .guide { margin-top: 16px; }
 @media (width < 900px) {
   .split { grid-template-columns: minmax(0,1fr); }
   .framework .bv-inner { max-width: 620px; }
-  .framework #overview { padding-block: 16px; }
   #overview .split { gap: 16px; }
   #overview .actions { margin-top: 16px; }
   .example pre { line-height: 1.45; }
@@ -373,10 +373,11 @@ p + .guide { margin-top: 16px; }
   .bv-nav .wordmark img { width: 30px; }
   .bv-nav [data-theme-toggle] { padding: 2px; }
   .bv-nav [data-theme-toggle] button { width: 24px; height: 24px; padding: 5px; }
-  .bv-homepage > section { padding-block: 40px; }
+  .bv-homepage > section { padding-block: 24px; }
   .product-menu { position: static; }
   #products { left: 12px; }
   .bv-homepage .lead { margin-top: 16px; }
+  .topics { margin-top: 20px; padding-top: 16px; }
   .bv-homepage p + p { margin-top: 12px; }
   .site-shell .eyebrow { margin-bottom: 12px; font-size: .71rem; }
   .split { gap: 24px; }

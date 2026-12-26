@@ -1,5 +1,4 @@
 .business h3 { font-size: 1.125rem; font-weight: 600; letter-spacing: -.025em; line-height: 1.35; }
-.business #overview { padding-block: clamp(64px, 8vw, 112px); }
 .business #overview .split { gap: clamp(28px, 5vw, 80px); }
 .business #overview .lead { max-width: 47ch; }
 .business :is(.refund, #work) svg {
@@ -64,14 +63,14 @@
 .refund svg { box-sizing: content-box; padding: 7px; border: 1px solid var(--bv-border); border-radius: 50%; }
 .refund li + li::before { content: ""; position: absolute; left: 16px; top: -8px; height: 16px; background: var(--bv-border); width: 1px; }
 
-#work h2 { max-width: 22ch; margin-bottom: 40px; }
+#work h2 { margin-bottom: clamp(20px, 4vh, 40px); }
 #work a {
   display: grid;
   grid-template-columns: 22% 1.2fr 1fr auto;
   gap: clamp(16px, 3vw, 48px);
   align-items: center;
   border-top: 1px solid var(--bv-border);
-  padding-block: 24px;
+  padding-block: clamp(14px, 2.6vh, 24px);
 }
 #work h3 { display: flex; align-items: center; gap: 16px; font-size: clamp(1.25rem, 2vw, 1.7rem); }
 #work a p { color: var(--bv-text); }
@@ -85,16 +84,16 @@
   grid-template-columns: 36% 1fr;
   gap: 16px 8%;
 }
-.questions a { display: grid; grid-template-columns: 1fr auto; gap: 8px 24px; padding-bottom: 20px; }
-.questions a + a { border-top: 1px solid var(--bv-border); padding-top: 20px; }
+.questions a { display: grid; grid-template-columns: 1fr auto; gap: 6px 24px; padding-bottom: clamp(12px, 2.2vh, 20px); }
+.questions a + a { border-top: 1px solid var(--bv-border); padding-top: clamp(12px, 2.2vh, 20px); }
 .questions span { grid-area: 1 / 2; }
 .why-content ul, .why-content > p { grid-column: 1 / -1; }
 .why-content ul {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   border-block: 1px solid var(--bv-border);
-  margin-top: 24px;
-  padding-block: 20px;
+  margin-top: clamp(8px, 2vh, 24px);
+  padding-block: clamp(14px, 2.2vh, 20px);
   font-size: .9375rem;
   font-weight: 500;
 }
@@ -128,12 +127,12 @@
   #work h3 { gap: 8px; grid-row: 1 / 3; }
   #work a span:first-of-type { grid-column: 2; font-size: .875rem; }
   #work a span:last-child { grid-area: 1 / 3 / 3; }
-  .why-content { grid-template-columns: 32% 1fr; gap: 16px 5%; }
+  .why-content { grid-template-columns: 28% 1fr; gap: 12px 4%; }
+  .questions p { font-size: .875rem; }
   .why-content ul { grid-template-columns: repeat(2, 1fr); gap: 12px 24px; }
   .why-content li { border: 0; padding: 0; }
 }
 @media (width < 768px) {
-  .business #overview { padding-block: 36px 52px; }
   .business #overview .split, .why-content, #start ol { grid-template-columns: 1fr; gap: 28px; }
   .business #overview h1 { font-size: clamp(2.5rem, 8vw, 3rem); }
   .business #overview .lead { margin-top: 16px; }

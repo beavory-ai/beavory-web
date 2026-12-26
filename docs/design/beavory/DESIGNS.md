@@ -89,7 +89,7 @@ Keep the floating glass navbar. After the logo, show Product, Plugins, Docs, Git
 
 ### Home (/)
 
-Lead with the work a team needs done. Use the 1200 px container for five sections followed by the footer. Let the content set each section’s height. Keep the navigation clear of anchor targets and allow natural page scrolling.
+Lead with the work a team needs done. Use the 1200 px container for five sections followed by the footer. Make every section on Home and Framework at least as tall as the viewport **minus the full navbar height**, padding included, so the next section never shows at the bottom of the current one. Center the content in that space. When space is tight, reduce decorative space first, then shorten the content. On phones, let a section grow instead of clipping text. Keep the navigation clear of anchor targets and allow natural page scrolling.
 
 | Section | Content and composition |
 | --- | --- |
@@ -101,7 +101,7 @@ Lead with the work a team needs done. Use the 1200 px container for five section
 
 Only online retail shows an outage. After the €84 refund, the example shows a server crash, then “Back online”. The refund remains marked Saved and the same run continues to the reply. Finance, logistics and software show the preparation, the person’s decision and the result without interruption.
 
-Keep the explorer height stable as jobs and steps change. Show parallel checks side by side on phones and stacked on wide screens. Run the flow from top to bottom below 768 px and left to right otherwise. Keep labels at least 13 px, distinguish states with text and icons, and reserve yellow for the logo, primary actions and active step. Keep the attribution visible. Provide all four ordered step lists in the static HTML, hide the inert canvas from assistive technology and announce changes politely. Use manual steps and respect reduced motion.
+Keep the explorer height stable as jobs and steps change. Show parallel checks side by side on phones and stacked on wide screens. Run the flow from top to bottom below 768 px and left to right otherwise. Keep labels at least 13 px, distinguish states with text and icons, and reserve yellow for the logo, primary actions and active step. Keep the attribution visible. Provide all four ordered step lists in the static HTML and hide the inert canvas from assistive technology.
 
 ### Framework (/framework)
 

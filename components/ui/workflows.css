@@ -1,4 +1,3 @@
-.business #workflows { padding-block: clamp(36px, 4.5vw, 64px); }
 .workflow-picker, .workflow-header, .workflow-controls {
   display: flex;
   align-items: center;
