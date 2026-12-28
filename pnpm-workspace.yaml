@@ -2,5 +2,6 @@ allowBuilds:
   esbuild: false
   sharp: false
   unrs-resolver: false
+  workerd: false
 patchedDependencies:
   beautiful-mermaid@1.1.3: patches/beautiful-mermaid@1.1.3.patch
