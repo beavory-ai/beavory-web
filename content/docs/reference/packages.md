@@ -24,7 +24,7 @@ Install only what your application uses. Core stays minimal; everything else is 
 | `@beavory/typesafe` | Typed inference with retries, cancellation and optional record persistence. See [Make decisions with TypeSafe](/docs/typesafe) and the [TypeSafe reference](/docs/reference/typesafe). | `.` |
 | `@beavory/workspace` | Local file and shell tools. See [Give an agent workspace tools](/docs/plugins/workspace-tools). | `.` |
 | `@beavory/code-mode` | Code Mode: the model writes one script that calls many tools, and finds them with `codemode.search` and `codemode.describe`. See [Code Mode](/docs/plugins/code-mode). | `.` |
-| `@beavory/sandbox` | The `Sandbox` interface, `LocalSandbox` and `DockerSandbox` for Workspace commands and Code Mode scripts. See [Sandbox](/docs/plugins/sandbox). | `.`, `./testing` (sandbox conformance suite) |
+| `@beavory/sandbox` | The `Sandbox` interface, `LocalSandbox` and `DockerSandbox` for Workspace commands and Code Mode scripts, and `DockerSandboxes` for one sandbox per user. See [Sandbox](/docs/plugins/sandbox). | `.`, `./testing` (sandbox conformance suite) |
 
 ## Plugins and observability
 
