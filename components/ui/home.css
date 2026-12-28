@@ -79,26 +79,18 @@
 .business :is(#work, .questions) a:hover { color: var(--bv-link); border-color: currentColor; }
 .business :is(#work, .questions) a > span[aria-hidden] { font-size: 1.375rem; line-height: 1.2; }
 
-.why-content {
+.why-content h2 { max-width: 20ch; }
+.questions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 clamp(24px, 4vw, 56px); margin-block: clamp(24px, 4vh, 40px); }
+.questions a {
   display: grid;
-  grid-template-columns: 36% 1fr;
-  gap: 16px 8%;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  gap: 8px 16px;
+  border-top: 1px solid var(--bv-border);
+  padding-block: clamp(16px, 2.8vh, 28px);
 }
-.questions a { display: grid; grid-template-columns: 1fr auto; gap: 6px 24px; padding-bottom: clamp(12px, 2.2vh, 20px); }
-.questions a + a { border-top: 1px solid var(--bv-border); padding-top: clamp(12px, 2.2vh, 20px); }
+.questions p { grid-column: 1 / -1; }
 .questions span { grid-area: 1 / 2; }
-.why-content ul, .why-content > p { grid-column: 1 / -1; }
-.why-content ul {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  border-block: 1px solid var(--bv-border);
-  margin-top: clamp(8px, 2vh, 24px);
-  padding-block: clamp(14px, 2.2vh, 20px);
-  font-size: .9375rem;
-  font-weight: 500;
-}
-.why-content li { padding-inline: 24px; border-left: 1px solid var(--bv-border); }
-.why-content li:first-child { border: 0; padding-left: 0; }
 .why-content > p { font-size: .875rem; }
 #start ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-block: 40px; }
 #start li { counter-increment: step; border-top: 1px solid var(--bv-border); padding-top: 20px; }
@@ -127,13 +119,11 @@
   #work h3 { gap: 8px; grid-row: 1 / 3; }
   #work a span:first-of-type { grid-column: 2; font-size: .875rem; }
   #work a span:last-child { grid-area: 1 / 3 / 3; }
-  .why-content { grid-template-columns: 28% 1fr; gap: 12px 4%; }
+  .questions { grid-template-columns: repeat(2, 1fr); }
   .questions p { font-size: .875rem; }
-  .why-content ul { grid-template-columns: repeat(2, 1fr); gap: 12px 24px; }
-  .why-content li { border: 0; padding: 0; }
 }
 @media (width < 768px) {
-  .business #overview .split, .why-content, #start ol { grid-template-columns: 1fr; gap: 28px; }
+  .business #overview .split, #start ol { grid-template-columns: 1fr; gap: 28px; }
   .business #overview h1 { font-size: clamp(2.5rem, 8vw, 3rem); }
   .business #overview .lead { margin-top: 16px; }
   .refund { margin-top: 12px; }
@@ -146,8 +136,7 @@
   #work h3 { grid-row: 1; }
   #work a span:last-child { grid-area: 1 / 2; }
   #work a p, #work a span:first-of-type { grid-column: 1 / -1; }
-  .questions p { grid-column: 1 / -1; }
-  .why-content ul { grid-template-columns: 1fr; margin-top: 0; }
+  .questions { grid-template-columns: 1fr; }
   #start ol { margin-block: 24px; gap: 16px; }
   #start li { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; padding-top: 16px; }
   #start h3 { margin: 0; }

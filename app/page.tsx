@@ -7,8 +7,8 @@ import "@/components/ui/home.css";
 
 export const metadata = pageMetadata(
   "/",
-  "Beavory | AI agents for the work your teams repeat",
-  "Beavory agents answer questions, route requests, act in your systems, coordinate approvals and produce reports. See a job from start to finish.",
+  "Beavory | AI agents for your company’s own systems",
+  "Run AI agents in your own infrastructure. Your rules decide what they may do, your people approve what matters, and your team can trace every step.",
 );
 
 const website = {
@@ -24,49 +24,59 @@ const website = {
 const ACTIVITY = [
   ["Request read", "Agent", "M3 5h18v14H3z M3 6l9 7 9-7"],
   ["Two payments found", "System", "M3 8h15v12H3z M3 12h15 M6 4h15v12"],
+  ["Over €50, needs approval", "Your rule", "M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z M12 8v5 M12 16v.01"],
   ["Support lead approved", "Person", "M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M2 21v-2a5 5 0 0 1 5-5h4 M14 16l3 3 5-6"],
-  ["€84 refunded", "System", "M9 4 3 10l6 6 M3 10h12a6 6 0 0 1 0 12"],
-  ["Reply sent", "System", "M3 10 21 3l-7 18-3-8z M11 13 21 3"],
+  ["€84 refunded, reply sent", "System", "M9 4 3 10l6 6 M3 10h12a6 6 0 0 1 0 12"],
 ];
 
 const WORK = [
-  ["Answer", "Find the answer in your documents and reply in a conversation that remembers.",
-    "Customer questions, staff policy questions, product search", "/docs/rag",
+  ["Customer support", "Answers from your own help documents, and settles requests within the limits you set.",
+    "Refunds, order questions, ticket routing", "/docs/agents/tools",
     "M3 4h18v13H9l-6 4z M8 9h8 M8 13h4"],
-  ["Decide", "Sort each request, and hand it to a person when the agent is not sure.",
-    "Inbox triage, lead routing, ticket priority", "/docs/typesafe",
-    "M12 21v-5a5 5 0 0 0-5-5H4 M4 11l4-4 M4 11l4 4 M12 16V9a4 4 0 0 1 4-4h5 M17 2l4 3-4 4"],
-  ["Act", "Use the systems you already run. Every input is checked before an action starts.",
-    "Refunds, bookings, record updates", "/docs/agents/tools",
-    "M14 2 4 14h7l-1 8 10-12h-7z"],
-  ["Coordinate", "Run a process across several steps, systems and people, for as long as it takes.",
-    "Invoice approval, employee onboarding, incident response", "/docs/graph",
-    "M9 2h6v6H9z M2 16h6v6H2z M16 16h6v6h-6z M12 8v4 M5 16v-4h14v4"],
-  ["Produce", "Work with files and run commands, in a sandbox when you need one.",
-    "Reports, code changes, data clean-up", "/docs/plugins/workspace-tools",
+  ["Finance", "Reads each document, checks it against your records and asks a manager before it books.",
+    "Invoice approval, expense checks, payment matching", "/docs/graph",
     "M5 2h9l5 5v15H5z M14 2v6h5 M9 13h6 M9 17h4"],
+  ["Operations", "Runs a process across several systems and people, for as long as it takes.",
+    "Supplier changes, incident response, bookings", "/docs/graph/state-and-nodes",
+    "M9 2h6v6H9z M2 16h6v6H2z M16 16h6v6h-6z M12 8v4 M5 16v-4h14v4"],
+  ["People", "Finds the answer in your policies, and passes on what a person should handle.",
+    "Policy questions, onboarding, leave requests", "/docs/rag",
+    "M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2 M16 3a4 4 0 0 1 0 8 M19 14a5 5 0 0 1 3 5v2"],
+  ["Engineering", "Works with files and runs commands in a sandbox, away from your servers’ own files.",
+    "Reports, code checks, data clean-up", "/docs/plugins/workspace-tools",
+    "M3 4h18v16H3z M7 9l3 3-3 3 M13 15h4"],
 ];
 
 const QUESTIONS = [
   [
-    "The server goes down halfway?",
-    "Work continues from the last saved step. A step that finished never runs again, so a refund is not paid twice. If a step was cut off, Beavory asks your code what happened, or stops instead of guessing.",
-    "/docs/sessions/errors-and-retries",
+    "Where does our data live?",
+    "In your own PostgreSQL, MongoDB or libSQL database. Agents run in your own Node.js servers.",
+    "/docs/storage",
   ],
   [
-    "A decision needs a person?",
-    "The agent asks and waits, for a minute or a week. The question survives a restart when you connect a database.",
+    "Who can reach what?",
+    "People sign in through the provider you already use. Each person’s conversations are kept apart.",
+    "/docs/server/auth",
+  ],
+  [
+    "Who approves an action?",
+    "You choose which actions wait for a person. The agent waits for a minute or a week, and a saved question survives a restart.",
     "/docs/sessions/suspend-and-resume",
   ],
   [
-    "The agent is not sure?",
-    "Your code sets how sure is sure enough. Everything below that goes to a person.",
-    "/docs/graph/state-and-nodes#routing",
+    "What if a server goes down?",
+    "Work continues from the last saved step. If an action was cut off, Beavory asks your code what happened instead of guessing.",
+    "/docs/sessions/errors-and-retries",
   ],
   [
-    "Someone asks why?",
-    "Trace every model call and every action, and see what the answer was based on.",
+    "Can we see why it did that?",
+    "Trace every model call and every action with OpenTelemetry, in the monitoring tool you already have.",
     "/docs/integrations/opentelemetry",
+  ],
+  [
+    "Is it safe to let it run code?",
+    "Commands can run in a Docker sandbox for each person, with limits on memory and the sites it can reach.",
+    "/docs/plugins/sandbox",
   ],
 ];
 
@@ -78,13 +88,13 @@ export default function Home() {
         <section id="overview" aria-labelledby="overview-title">
           <div className="bv-inner split">
             <div>
-              <h1 id="overview-title">AI agents that finish the job.</h1>
+              <h1 id="overview-title">Put AI agents to work under your rules.</h1>
               <p className="lead">
-                Beavory runs agents that look things up, act in your systems and ask your people before it matters.
-                If a server goes down, the work continues from the last saved step.
+                Beavory runs agents inside your own infrastructure. They handle a request from start to finish,
+                stop where your people must approve, and let your team trace every step.
               </p>
               <div className="actions">
-                <a className="primary" href="#work">See what it can do <span aria-hidden>↓</span></a>
+                <a className="primary" href="#work">See it by team <span aria-hidden>↓</span></a>
                 <Link className="secondary" href="/framework">Explore the framework</Link>
               </div>
             </div>
@@ -109,7 +119,7 @@ export default function Home() {
 
         <section id="work" aria-labelledby="work-title">
           <div className="bv-inner">
-            <h2 id="work-title">One foundation for the work your teams repeat.</h2>
+            <h2 id="work-title">One foundation for every team.</h2>
             {WORK.map(([kind, meaning, jobs, href, icon]) => (
               <Link key={kind} href={href}>
                 <h3><svg aria-hidden width="24" height="24" viewBox="0 0 24 24"><path d={icon} /></svg>{kind}</h3>
@@ -118,7 +128,7 @@ export default function Home() {
                 <span aria-hidden>→</span>
               </Link>
             ))}
-            <p>Combine them in one agent, or start with one.</p>
+            <p>Each team gets its own agents and limits. Your engineers build them all on the same framework.</p>
           </div>
         </section>
 
@@ -126,7 +136,7 @@ export default function Home() {
 
         <section id="why" aria-labelledby="why-title">
           <div className="bv-inner why-content">
-            <h2 id="why-title">Built for the day something goes wrong.</h2>
+            <h2 id="why-title">Ready for the questions your security team will ask.</h2>
             <div className="questions">
               {QUESTIONS.map(([question, answer, href]) => (
                 <Link key={href} href={href}>
@@ -136,33 +146,30 @@ export default function Home() {
                 </Link>
               ))}
             </div>
-            <ul>
-              <li>Runs in your own Node.js application</li>
-              <li>Saves to your PostgreSQL, MongoDB or libSQL</li>
-              <li>Works with the model provider you choose</li>
-              <li>Open source under Apache 2.0</li>
-            </ul>
-            <p>Text you send to a model provider goes to that provider.</p>
+            <p>
+              Open source under Apache 2.0, with the model provider you choose. Text you send to a model provider goes to that provider.
+            </p>
           </div>
         </section>
 
         <section id="start" aria-labelledby="start-title">
           <div className="bv-inner">
-            <h2 id="start-title">Start with one job.</h2>
+            <h2 id="start-title">Start with one process.</h2>
             <ol>
               <li>
-                <h3>Pick work that repeats</h3>
-                <p>Choose a task with clear steps and a clear end, such as refund requests.</p>
+                <h3>Run a pilot</h3>
+                <p>Choose one process with clear steps and a clear end, such as refund requests.</p>
               </li>
               <li>
-                <h3>Keep a person in charge</h3>
-                <p>Let the agent prepare everything and your team approve the last step.</p>
+                <h3>Review it with your teams</h3>
+                <p>Let the agent prepare everything while people approve. Check the traces with security and operations.</p>
               </li>
               <li>
-                <h3>Widen it when you trust it</h3>
-                <p>Raise the limits, then add the next job on the same foundation.</p>
+                <h3>Roll it out</h3>
+                <p>Raise the limits as trust grows, then bring the next team onto the same foundation.</p>
               </li>
             </ol>
+            <p>Beavory is at version 0.x, so its API can still change between releases.</p>
             <div className="actions">
               <Link className="primary" href="/docs/quick-start">Get started <span aria-hidden>→</span></Link>
               <Link className="secondary" href="/framework">Explore the framework</Link>
