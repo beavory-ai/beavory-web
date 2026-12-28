@@ -241,7 +241,7 @@ Answer with [`agent.generate({ resume })`](/docs/reference/agent#generate) or [`
 ```ts
 interface ToolRecovery<I> {
   idempotencyKey(input: I, identity: { id: string }): string;
-  reconcile(operation: { id: string; input: I; key: string }): Promise<ReconcileResult>;
+  reconcile(operation: { id: string; input: I; key: string; scope: Scope }): Promise<ReconcileResult>;
 }
 
 type ReconcileResult =
@@ -250,7 +250,7 @@ type ReconcileResult =
   | { status: "unknown" };
 ```
 
-`idempotencyKey` runs before `execute`; pass the key to the external service. On recovery, `reconcile` reports whether the call finished (`completed`, with its output), never happened (`safeToRetry`, runs again) or cannot be known (`unknown`, recovery stops). Without `recovery`, an interrupted call is `unknown`.
+`idempotencyKey` runs before `execute`; pass the key to the external service. On recovery, `reconcile` reports whether the call finished (`completed`, with its output), never happened (`safeToRetry`, runs again) or cannot be known (`unknown`, recovery stops). `scope` is that of the Session or run that made the call, `{}` without one. Without `recovery`, an interrupted call is `unknown`.
 
 ## Tool properties
 
