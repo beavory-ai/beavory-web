@@ -3,11 +3,12 @@ import { Capabilities, Footer } from "@/components/ui/sections";
 import SiteShell from "@/components/ui/site-shell";
 import { pageMetadata, SITE_URL } from "@/lib/metadata";
 import { GITHUB } from "@/lib/site";
+import "@/components/ui/framework.css";
 
 export const metadata = pageMetadata(
   "/framework",
   "Beavory | Open-source TypeScript framework for AI agents",
-  "Build AI agents with Beavory’s open-source TypeScript framework. Connect tools and data, require human approval, recover saved work and trace runs with OpenTelemetry.",
+  "Build TypeScript agents in Node.js. See how Beavory handles interrupted payments, approvals across restarts, per-user sandboxes and tool calls in Code Mode.",
 );
 
 const framework = {

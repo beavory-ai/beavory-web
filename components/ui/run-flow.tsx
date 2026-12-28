@@ -32,7 +32,7 @@ const EVENTS: TraceEvent[] = [
 export default function TraceFlow() {
   const panel = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
-  const [received, setReceived] = useState(0);
+  const [received, setReceived] = useState(EVENTS.length);
 
   useEffect(() => {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -56,24 +56,26 @@ export default function TraceFlow() {
 
   return (
     <>
-      <div className="trace-monitor" ref={panel} aria-hidden>
+      <div className="trace-monitor" ref={panel}>
         <div className="trace-header">
-          <strong>Order support</strong>
-          <span>{next ? "Sample replay" : "Completed sample"}</span>
+          <strong>Order support · Sample trace</strong>
+          <button type="button" onClick={() => setReceived(next ? EVENTS.length : 0)}>
+            {next ? "Show full trace" : "Replay"}
+          </button>
         </div>
-        <div className="emission">
+        <div className="emission" aria-hidden>
           <span>Agent loop</span>
           <span className="channel">
             <span className="event-packet"
-              style={{ animationPlayState: visible ? "running" : "paused", visibility: next ? "visible" : "hidden" }}
-              onAnimationIteration={() => setReceived(count => count === EVENTS.length ? 0 : count + 1)} />
+              style={{ animationPlayState: visible && next ? "running" : "paused", visibility: next ? "visible" : "hidden" }}
+              onAnimationIteration={() => setReceived(count => Math.min(count + 1, EVENTS.length))} />
           </span>
           <span>{next?.[0] ?? "Complete"}</span>
         </div>
-        <div className="received">
+        <div className="received" aria-hidden>
           {latest ? <>Received <b>{latest[0]}</b> · {latest[2]}</> : "Waiting for the first event…"}
         </div>
-        <ol>
+        <ol aria-hidden>
           {Array.from(rows, ([id, [kind, detail]]) => (
             <li key={id} data-active={id === latest?.[1]}
               className={kind === "Model" || kind === "Tool" ? "nested" : undefined}>
